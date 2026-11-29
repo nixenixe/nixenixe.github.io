@@ -6,13 +6,13 @@ import { supabase } from "./supabaseClient";
 import { FullPageSpinner } from "./components/FullPageSpinner";
 import { Message } from "./components/Message";
 import { Toaster } from "./components/ui/toaster";
-import type { FetchResult, ProfileInfo } from "./types";
+import type { FetchResultWithData, ProfileInfo } from "./types";
 import { getProfile } from "./server";
 import { Router } from "./Router";
 
 function App() {
-  const [user, setUser] = useState<FetchResult<UserInfo> | null>(null);
-  const [profile, setProfile] = useState<FetchResult<ProfileInfo> | null>(null);
+  const [user, setUser] = useState<FetchResultWithData<UserInfo> | null>(null);
+  const [profile, setProfile] = useState<FetchResultWithData<ProfileInfo> | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {

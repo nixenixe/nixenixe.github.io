@@ -1,5 +1,6 @@
 import { supabase } from "@/supabaseClient";
-import type { TimeOffType } from "./types";
+import type { FetchResultWithData } from "@/types";
+import type { TimeOffEntry, TimeOffType } from "./types";
 
 export async function createTimeOffEntry(values: {
   title: string;
@@ -8,7 +9,7 @@ export async function createTimeOffEntry(values: {
   type: TimeOffType;
   start_time?: string;
   end_time?: string;
-}) {
+}): Promise<FetchResultWithData<TimeOffEntry>> {
   const {
     data: { user },
   } = await supabase.auth.getUser();

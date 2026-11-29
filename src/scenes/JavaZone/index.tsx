@@ -1,5 +1,5 @@
 import type { Session } from './type';
-import type { FetchResult } from '@/types';
+import type { FetchResultWithData } from '@/types';
 import { fetchProgram } from './server';
 import { useState, useEffect } from 'react';
 import { Message } from '@/components/Message';
@@ -7,7 +7,7 @@ import { FullPageSpinner } from '@/components/FullPageSpinner';
 import { JavaZonePage } from './JavaZonePage';
 
 export const JavaZone = () => {
-    const [sessions, setSessions] = useState<FetchResult<Session[]> | null>(null);
+    const [sessions, setSessions] = useState<FetchResultWithData<Session[]> | null>(null);
 
     useEffect(() => {
         fetchProgram().then(setSessions);

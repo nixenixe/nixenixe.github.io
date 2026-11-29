@@ -1,5 +1,6 @@
 export const routes = {
   HOME: "/",
+  PRODUCTS: "/products",
   VACATION: "/vacation",
   PROFILE: "/profile",
   EMAIL_CONFIRMATION: "/email-confirmation",

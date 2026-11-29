@@ -11,14 +11,12 @@ import { SignupSuccess } from "./scenes/Signup/SignupSuccess";
 import { ForgotPasswordPage } from "./scenes/ResetPassword/ForgotPasswordPage";
 import { ResetPasswordPage } from "./scenes/ResetPassword/ResetPasswordPage";
 import { JavaZone } from "./scenes/JavaZone";
+import { Products } from "./scenes/Products";
 
 export const Router = () => {
   return (
     <Routes>
-      <Route
-        path={routes.JAVAZONE.ROOT}
-        element={<JavaZone />}
-      />
+      <Route path={routes.JAVAZONE.ROOT} element={<JavaZone />} />
       <Route path={routes.LOGIN} element={<LoginPage />} />
       <Route path={routes.SIGNUP} element={<SignupPage />} />
       <Route path={routes.SIGNUP_SUCCESS} element={<SignupSuccess />} />
@@ -52,6 +50,15 @@ export const Router = () => {
           </PrivateRoute>
         }
       />
+      <Route
+        path={routes.PRODUCTS}
+        element={
+          <PrivateRoute>
+            <Products />
+          </PrivateRoute>
+        }
+      />
+
       <Route path="*" element={<Navigate to={routes.HOME} replace />} />
     </Routes>
   );

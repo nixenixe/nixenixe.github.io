@@ -1,9 +1,9 @@
 import { supabase } from "@/supabaseClient";
-import type { FetchResultWithError } from "@/types";
+import type { FetchResultWithData, FetchResultWithError, ProfileInfo } from "@/types";
 import { getEmailRedirectUrl } from "@/utils";
 import type { User } from "@supabase/supabase-js";
 
-export async function updateProfileName(name: string) {
+export async function updateProfileName(name: string): Promise<FetchResultWithData<ProfileInfo>> {
   const {
     data: { user },
   } = await supabase.auth.getUser();

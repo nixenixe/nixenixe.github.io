@@ -1,8 +1,8 @@
 import { supabase } from "@/supabaseClient";
-import type { FetchResult } from "@/types";
+import type { FetchResult, FetchResultWithData } from "@/types";
 import type { Task, TodoSettings } from "./types";
 
-export async function getTodos(): Promise<FetchResult<Task[]>> {
+export async function getTodos(): Promise<FetchResultWithData<Task[]>> {
   const { data, error } = await supabase
     .from("todos")
     .select("*")
@@ -18,7 +18,7 @@ export async function getTodos(): Promise<FetchResult<Task[]>> {
 export async function addTodo(
   title: string,
   durationMinutes: number,
-): Promise<FetchResult<unknown>> {
+): Promise<FetchResultWithData<Task>> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -44,7 +44,7 @@ export async function addTodo(
   return data;
 }
 
-export async function deleteTodo(id: string): Promise<"ERROR" | "SUCCESS"> {
+export async function deleteTodo(id: string): Promise<FetchResult> {
   const { error } = await supabase.from("todos").delete().eq("id", id);
 
   if (error) {
@@ -53,7 +53,7 @@ export async function deleteTodo(id: string): Promise<"ERROR" | "SUCCESS"> {
   return "SUCCESS";
 }
 
-export async function getTodoSettings(): Promise<FetchResult<TodoSettings>> {
+export async function getTodoSettings(): Promise<FetchResultWithData<TodoSettings | null>> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -72,10 +72,10 @@ export async function getTodoSettings(): Promise<FetchResult<TodoSettings>> {
     return "ERROR";
   }
 
-  return data satisfies TodoSettings;
+  return data satisfies TodoSettings | null;
 }
 
-export async function saveTodoEndTime(endTime: string) {
+export async function saveTodoEndTime(endTime: string): Promise<FetchResultWithData<TodoSettings>> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -108,7 +108,7 @@ export async function updateTodoValues(
     duration_minutes: number;
     completed: boolean;
   },
-) {
+): Promise<FetchResultWithData<Task>> {
   const { data, error } = await supabase
     .from("todos")
     .update({

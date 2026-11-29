@@ -1,7 +1,9 @@
 import { createContext } from "react";
 import type { UserContextType } from "./User.context";
 
-export type FetchResult<T> = T | "ERROR";
+export type FetchResult =  "ERROR" | "SUCCESS";
+
+export type FetchResultWithData<T> = T | "ERROR";
 
 export type FetchResultWithError<T> = ReturnDatType<T> | ErrorWithData;
 

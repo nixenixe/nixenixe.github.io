@@ -1,4 +1,4 @@
-import type { FetchResult } from "@/types";
+import type { FetchResult, FetchResultWithData } from "@/types";
 import { addFavoriteTalk, removeFavoriteTalk, getFavoriteTalkIds } from "./server";
 import type { Session } from "./type";
 
@@ -58,7 +58,7 @@ export const getDay = (date: Date | null): string | null => {
     return date.getDay() === 3 ? "Wednesday" : date.getDay() === 4 ? "Thursday" : null;
 };
 
-export const saveFavorite = async (sessionId: string, isLoggedIn: boolean): Promise<"SUCCESS" | "ERROR"> => {
+export const saveFavorite = async (sessionId: string, isLoggedIn: boolean): Promise<FetchResult> => {
     if (isLoggedIn) {
         const result = await addFavoriteTalk(sessionId);
         return result;
@@ -71,7 +71,7 @@ export const saveFavorite = async (sessionId: string, isLoggedIn: boolean): Prom
     return "SUCCESS";
 };
 
-export const removeFavorite = async (sessionId: string, isLoggedIn: boolean): Promise<"SUCCESS" | "ERROR"> => {
+export const removeFavorite = async (sessionId: string, isLoggedIn: boolean): Promise<FetchResult> => {
     if (isLoggedIn) {
         const result = await removeFavoriteTalk(sessionId);
         return result;
@@ -85,7 +85,7 @@ export const removeFavorite = async (sessionId: string, isLoggedIn: boolean): Pr
     return "SUCCESS";
 };
 
-export const getFavorites = async (isLoggedIn: boolean): Promise<FetchResult<string>[] | "ERROR"> => {
+export const getFavorites = async (isLoggedIn: boolean): Promise<FetchResultWithData<string[]>> => {
     if (isLoggedIn) {
         const result = await getFavoriteTalkIds();
         return result;

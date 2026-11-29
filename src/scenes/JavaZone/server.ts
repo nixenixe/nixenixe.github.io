@@ -1,4 +1,4 @@
-import type { FetchResult } from '@/types';
+import type { FetchResult, FetchResultWithData } from '@/types';
 import type { Session } from './type';
 import { supabase } from '@/supabaseClient';
 
@@ -6,7 +6,7 @@ function isSessionsResponse(value: unknown): value is { sessions: Session[] } {
     return !!value && typeof value === 'object' && Array.isArray((value as { sessions?: unknown }).sessions)
 }
 
-export async function fetchProgram(): Promise<FetchResult<Session[]>> {
+export async function fetchProgram(): Promise<FetchResultWithData<Session[]>> {
     const res = await fetch('https://sleepingpill.javazone.no/public/allSessions/javazone_2026')
     if (!res.ok) {
         console.log(`HTTP ${res.status}`);
@@ -20,7 +20,7 @@ export async function fetchProgram(): Promise<FetchResult<Session[]>> {
     return data.sessions.filter((s) => s.title && s.format !== "workshop");
 }
     
-export async function getFavoriteTalkIds(): Promise<FetchResult<string[]>> {
+export async function getFavoriteTalkIds(): Promise<FetchResultWithData<string[]>> {
   const { data, error } = await supabase
     .from("favorite_talks")
     .select("event_id");
@@ -32,7 +32,7 @@ export async function getFavoriteTalkIds(): Promise<FetchResult<string[]>> {
   return data.map((favorite) => favorite.event_id);
 };
 
-export async function addFavoriteTalk(eventId: string): Promise<"SUCCESS" | "ERROR"> {
+export async function addFavoriteTalk(eventId: string): Promise<FetchResult> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -57,7 +57,7 @@ export async function addFavoriteTalk(eventId: string): Promise<"SUCCESS" | "ERR
   return "SUCCESS";
 };
 
-export async function removeFavoriteTalk(eventId: string): Promise<"SUCCESS" | "ERROR"> {
+export async function removeFavoriteTalk(eventId: string): Promise<FetchResult> {
   const { error } = await supabase
     .from("favorite_talks")
     .delete()

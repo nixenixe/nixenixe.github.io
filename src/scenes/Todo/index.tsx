@@ -1,4 +1,4 @@
-import type { FetchResult } from "@/types";
+import type { FetchResultWithData } from "@/types";
 import type { Task, TodoSettings } from "./types";
 import { useEffect, useState } from "react";
 import { getTodos, getTodoSettings } from "./server";
@@ -7,8 +7,8 @@ import { FullPageSpinner } from "@/components/FullPageSpinner";
 import { Message } from "@/components/Message";
 
 export const Todo = () => {
-  const [tasks, setTasks] = useState<FetchResult<Task[]> | null>(null);
-  const [settings, setSettings] = useState<FetchResult<TodoSettings> | null>(
+  const [tasks, setTasks] = useState<FetchResultWithData<Task[]> | null>(null);
+  const [settings, setSettings] = useState<FetchResultWithData<TodoSettings> | null>(
     null,
   );
 
