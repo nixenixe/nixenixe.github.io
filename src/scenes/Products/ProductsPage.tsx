@@ -299,7 +299,14 @@ export const ProductsPage = ({
                           {product.name}
                         </Heading>
                       </VStack>
-                      <HStack as="span" gap="2" wrap="wrap">
+                      <HStack
+                        as="span"
+                        gap="2"
+                        wrap="wrap"
+                        w={{ base: "full", md: "auto" }}
+                        minW="0"
+                        maxW="full"
+                      >
                         <Badge
                           colorPalette={
                             product.stock === 0
@@ -309,6 +316,8 @@ export const ProductsPage = ({
                                 : "green"
                           }
                           marginBottom="1"
+                          maxW="full"
+                          whiteSpace="normal"
                         >
                           <LuPackage aria-hidden="true" />
                           {product.stock} in stock
@@ -322,6 +331,8 @@ export const ProductsPage = ({
                             return (
                               <Badge
                                 marginBottom="1"
+                                maxW="full"
+                                whiteSpace="normal"
                                 title="Estimated from your opening history"
                                 colorPalette={getNextOpeningBadgeColor(
                                   nextOpening,
