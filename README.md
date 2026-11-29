@@ -1,44 +1,5 @@
 # React + TypeScript + Vite
 
-## Workouts
-
-Signed-in users can open `/workouts` and select **Add workout** to record a
-workout date and intervals with time in minutes, incline in percent, and speed in
-km/h. Time and speed must be greater than zero; incline can be zero.
-The form starts with one interval; intervals can be added and removed, but
-at least one is required. Successful saves refresh the workouts, and failed saves
-show an error without clearing the form.
-All workouts appear in a table below the heading. Each summary row shows the date,
-average interval time, and duration-weighted average incline and speed (rounded
-to two decimal places). Click a row or its date button to expand or collapse all
-intervals. Each workout expands independently; edit and delete do not toggle it.
-The workout score sums `speed (km/h) * minutes * (1 + incline / 10)` for every
-interval, rounding only the displayed total to two decimal places.
-Stats above the table show:
-
-- Overall average score, calculated from unrounded workout scores.
-- Recent score change: the latest five workouts versus the previous five
-  (requires ten workouts; no percentage is shown for a zero baseline).
-- Average intensity: total score divided by total training minutes.
-- Weekly training minutes and workout counts, compared with the previous week.
-  Weeks run Monday to Sunday in local time; the current week is still in progress.
-- Personal best score, total workout duration, and score per minute.
-- A chronological score chart with a five-workout rolling average. Each point
-  represents one workout; the rolling average starts at the fifth workout.
-
-Stats and the compact chart sit side by side on large screens and stack on
-smaller screens.
-Progress is independent of table sorting and refreshes after saves and deletions.
-Run the calculation tests with `node --test src/scenes/Workouts/utils.test.ts`.
-
-Click the date, average, or score column headers to sort ascending or descending.
-The default is newest workout first; unavailable averages sort last in either
-direction. Sorting preserves expanded workouts and does not affect the overall
-average score.
-The Actions column includes edit and delete buttons for each workout. Editing
-opens the same form with the existing date and intervals prefilled. Successful
-updates and deletions refresh the table, and failures show an error.
-
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

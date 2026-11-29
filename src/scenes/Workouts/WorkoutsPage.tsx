@@ -1,4 +1,4 @@
-import { Box, Button, Heading, HStack, IconButton, Table } from "@chakra-ui/react";
+import { Box, Button, Heading, HStack, IconButton, Popover, Table, Text } from "@chakra-ui/react";
 import { Fragment, useState } from "react";
 import { LuArrowDown, LuArrowUp, LuArrowUpDown, LuChevronDown, LuChevronRight, LuTrash2 } from "react-icons/lu";
 import { toaster } from "@/components/ui/toaster";
@@ -6,17 +6,18 @@ import { WorkoutDialog } from "./WorkoutDialog";
 import { WorkoutStats } from "./WorkoutStats";
 import { deleteTreadmillWorkout } from "./serves";
 import type { TreadmillWorkout } from "./types";
-import { getIntervalAverages, getWorkoutScore } from "./utils";
+import { getIntervalAverages, getWorkoutDuration, getWorkoutScore } from "./utils";
 
 interface WorkoutsPageProps {
   workouts: TreadmillWorkout[];
   refreshWorkouts: () => Promise<void>;
 }
 
-type SortKey = "workout_date" | "duration_minutes" | "incline" | "speed" | "score";
+type SortKey = "workout_date" | "total_duration" | "duration_minutes" | "incline" | "speed" | "score";
 
 const sortColumns: { key: SortKey; label: string }[] = [
   { key: "workout_date", label: "Workout date" },
+  { key: "total_duration", label: "Total duration (minutes)" },
   { key: "duration_minutes", label: "Average time (minutes)" },
   { key: "incline", label: "Average incline (%)" },
   { key: "speed", label: "Average speed (km/h)" },
@@ -25,6 +26,7 @@ const sortColumns: { key: SortKey; label: string }[] = [
 
 export const WorkoutsPage = ({ workouts, refreshWorkouts }: WorkoutsPageProps) => {
   const [deletingWorkoutId, setDeletingWorkoutId] = useState<string | null>(null);
+  const [confirmingWorkoutId, setConfirmingWorkoutId] = useState<string | null>(null);
   const [expandedWorkoutIds, setExpandedWorkoutIds] = useState<string[]>([]);
   const [sort, setSort] = useState<{ key: SortKey; direction: "asc" | "desc" }>({
     key: "workout_date",
@@ -36,12 +38,16 @@ export const WorkoutsPage = ({ workouts, refreshWorkouts }: WorkoutsPageProps) =
       return a.workout_date.localeCompare(b.workout_date) * direction;
     }
 
-    const aValue = sort.key === "score"
-      ? getWorkoutScore(a.treadmill_intervals)
-      : getIntervalAverages(a.treadmill_intervals)?.[sort.key] ?? null;
-    const bValue = sort.key === "score"
-      ? getWorkoutScore(b.treadmill_intervals)
-      : getIntervalAverages(b.treadmill_intervals)?.[sort.key] ?? null;
+    const aValue = sort.key === "total_duration"
+      ? getWorkoutDuration(a.treadmill_intervals)
+      : sort.key === "score"
+        ? getWorkoutScore(a.treadmill_intervals)
+        : getIntervalAverages(a.treadmill_intervals)?.[sort.key] ?? null;
+    const bValue = sort.key === "total_duration"
+      ? getWorkoutDuration(b.treadmill_intervals)
+      : sort.key === "score"
+        ? getWorkoutScore(b.treadmill_intervals)
+        : getIntervalAverages(b.treadmill_intervals)?.[sort.key] ?? null;
     if (aValue === null) return bValue === null ? 0 : 1;
     if (bValue === null) return -1;
     return (aValue - bValue) * direction;
@@ -73,6 +79,7 @@ export const WorkoutsPage = ({ workouts, refreshWorkouts }: WorkoutsPageProps) =
       }
 
       toaster.create({ title: "Workout deleted successfully.", type: "success" });
+      setConfirmingWorkoutId(null);
       await refreshWorkouts();
     } finally {
       setDeletingWorkoutId(null);
@@ -124,7 +131,7 @@ export const WorkoutsPage = ({ workouts, refreshWorkouts }: WorkoutsPageProps) =
           <Table.Body>
             {workouts.length === 0 ? (
               <Table.Row>
-                <Table.Cell colSpan={6}>No workouts yet.</Table.Cell>
+                <Table.Cell colSpan={7}>No workouts yet.</Table.Cell>
               </Table.Row>
             ) : (
               sortedWorkouts.map((workout) => {
@@ -160,6 +167,12 @@ export const WorkoutsPage = ({ workouts, refreshWorkouts }: WorkoutsPageProps) =
                           </time>
                         </Button>
                       </Table.Cell>
+                      <Table.Cell>
+                        {getWorkoutDuration(workout.treadmill_intervals).toLocaleString(
+                          undefined,
+                          { maximumFractionDigits: 2 },
+                        )}
+                      </Table.Cell>
                       {(["duration_minutes", "incline", "speed"] as const).map((field) => (
                         <Table.Cell key={field}>
                           {averages?.[field]?.toLocaleString(undefined, { maximumFractionDigits: 2 }) ?? "N/A"}
@@ -178,23 +191,68 @@ export const WorkoutsPage = ({ workouts, refreshWorkouts }: WorkoutsPageProps) =
                             refreshWorkouts={refreshWorkouts}
                             disabled={deletingWorkoutId !== null}
                           />
-                          <IconButton
-                            aria-label={`Delete workout from ${workout.workout_date}`}
-                            title="Delete workout"
-                            variant="ghost"
-                            colorPalette="red"
-                            size="sm"
-                            loading={deletingWorkoutId === workout.id}
-                            disabled={deletingWorkoutId !== null}
-                            onClick={() => onDeleteWorkout(workout.id)}
+                          <Popover.Root
+                            open={confirmingWorkoutId === workout.id}
+                            onOpenChange={({ open }) => {
+                              if (deletingWorkoutId !== null) return;
+                              setConfirmingWorkoutId(open ? workout.id : null);
+                            }}
+                            positioning={{
+                              placement: "bottom-end",
+                              strategy: "fixed",
+                              hideWhenDetached: true,
+                            }}
+                            closeOnEscape={deletingWorkoutId === null}
+                            closeOnInteractOutside={deletingWorkoutId === null}
+                            lazyMount
+                            unmountOnExit
                           >
-                            <LuTrash2 aria-hidden="true" />
-                          </IconButton>
+                            <Popover.Trigger asChild>
+                              <IconButton
+                                aria-label={`Delete workout from ${workout.workout_date}`}
+                                title="Delete workout"
+                                variant="ghost"
+                                colorPalette="red"
+                                size="sm"
+                                loading={deletingWorkoutId === workout.id}
+                                disabled={deletingWorkoutId !== null}
+                              >
+                                <LuTrash2 aria-hidden="true" />
+                              </IconButton>
+                            </Popover.Trigger>
+                            <Popover.Positioner>
+                              <Popover.Content textAlign="start">
+                                <Popover.Arrow />
+                                <Popover.Body>
+                                  <Popover.Title fontWeight="bold">Delete workout?</Popover.Title>
+                                  <Text fontSize="sm" marginTop="2">
+                                    Delete the workout from {workout.workout_date}? This cannot be undone.
+                                  </Text>
+                                  <HStack justifyContent="end" marginTop="4">
+                                    <Popover.CloseTrigger asChild>
+                                      <Button variant="outline" size="xs" disabled={deletingWorkoutId !== null}>
+                                        Cancel
+                                      </Button>
+                                    </Popover.CloseTrigger>
+                                    <Button
+                                      colorPalette="red"
+                                      size="xs"
+                                      loading={deletingWorkoutId === workout.id}
+                                      disabled={deletingWorkoutId !== null}
+                                      onClick={() => onDeleteWorkout(workout.id)}
+                                    >
+                                      Delete
+                                    </Button>
+                                  </HStack>
+                                </Popover.Body>
+                              </Popover.Content>
+                            </Popover.Positioner>
+                          </Popover.Root>
                         </HStack>
                       </Table.Cell>
                     </Table.Row>
                     <Table.Row id={detailsId} hidden={!expanded}>
-                      <Table.Cell colSpan={6} bg="bg.muted">
+                      <Table.Cell colSpan={7} bg="bg.muted">
                         <Table.Root size="sm" aria-label={`Intervals for workout from ${workout.workout_date}`}>
                           <Table.Header>
                             <Table.Row>
