@@ -151,7 +151,7 @@ export const ProductsPage = ({
   });
 
   return (
-    <Box marginInline="12">
+    <Box marginInline={{ base: "0", md: "12" }}>
       <HStack
         w="full"
         justifyContent="space-between"
