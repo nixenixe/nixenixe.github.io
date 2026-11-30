@@ -38,6 +38,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_TODOIST_ALLOWED_USER_ID: ${{ vars.VITE_TODOIST_ALLOWED_USER_ID }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
