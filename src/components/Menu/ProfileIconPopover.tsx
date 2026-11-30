@@ -25,7 +25,15 @@ export const ProfileIconPopover = () => {
     userContext.user === "ERROR" ||
     userContext.user === null
   ) {
-    return null;
+    return (
+      <IconButton asChild variant="ghost" aria-label="Log in" borderRadius="full">
+        <ReactLink to={routes.LOGIN}>
+          <Icon asChild>
+            <FaCircleUser aria-hidden="true" />
+          </Icon>
+        </ReactLink>
+      </IconButton>
+    );
   }
 
   const profile =
