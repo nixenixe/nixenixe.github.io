@@ -1,4 +1,4 @@
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 import {
   Button,
   CloseButton,
@@ -11,7 +11,7 @@ import {
 } from "@chakra-ui/react";
 import { useForm } from "react-hook-form";
 import { updateEmail } from "./server";
-import React from "react";
+import { useState } from "react";
 
 type ChangeEmailForm = {
   newEmail: string;
@@ -22,8 +22,9 @@ interface ChangeEmailProps {
 }
 
 export const ChangeEmail = ({ getUserInfo }: ChangeEmailProps) => {
-  const [pendingEmail, setPendingEmail] = React.useState<string>("");
-  const [loading, setLoading] = React.useState<boolean>(false);
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
   const {
     register,
     handleSubmit,
@@ -33,36 +34,31 @@ export const ChangeEmail = ({ getUserInfo }: ChangeEmailProps) => {
 
   const onSubmit = (data: ChangeEmailForm) => {
     setPendingEmail(data.newEmail.trim().toLowerCase());
+    setOpen(true);
   };
 
-  const saveConfirmedEmail = () => {
+  const saveConfirmedEmail = async () => {
     setLoading(true);
-    return new Promise<void>((resolve) => {
-      updateEmail(pendingEmail).then((res) => {
-        setLoading(false);
-        reset();
-        if (res.type === "ERROR") {
-          const message =
-            res.code === "over_email_send_rate_limit"
-              ? "Too many email change attempts. Please try again later."
-              : "Couldn't change email. Please try again later.";
-
-          toaster.create({
-            title: message,
-            type: "error",
-          });
-          resolve();
-          return;
-        }
+    try {
+      const result = await updateEmail(pendingEmail).catch(() => "ERROR" as const);
+      if (result === "ERROR" || result.type === "ERROR") {
         toaster.create({
-          title:
-            "A confirmation email has been sent to your new email address. Please confirm the change by clicking the link in the email.",
-          type: "success",
+          title: result !== "ERROR" && result.code === "over_email_send_rate_limit"
+            ? "Too many email change attempts. Please try again later."
+            : "Couldn't change email. Please try again later.",
+          type: "error",
         });
-        getUserInfo();
-        resolve();
+        return;
+      }
+      reset();
+      setOpen(false);
+      toaster.create({ title: "Confirmation email sent.", type: "success" });
+      await getUserInfo().catch(() => {
+        toaster.create({ title: "Email change requested, but couldn't reload account.", type: "error" });
       });
-    });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -81,18 +77,23 @@ export const ChangeEmail = ({ getUserInfo }: ChangeEmailProps) => {
               },
             })}
             type="email"
+            autoComplete="email"
+            disabled={loading}
           />
           <Field.ErrorText width="full">
             <Field.ErrorIcon />
             {errors.newEmail?.message || "This field is required"}
           </Field.ErrorText>
         </Field.Root>
-        <Dialog.Root>
-          <Dialog.Trigger asChild>
-            <Button disabled={!isDirty} type="submit">
-              Save
-            </Button>
-          </Dialog.Trigger>
+        <Button disabled={!isDirty || loading} type="submit">Save</Button>
+        <Dialog.Root
+          open={open}
+          onOpenChange={({ open }) => {
+            if (!loading) setOpen(open);
+          }}
+          closeOnEscape={!loading}
+          closeOnInteractOutside={!loading}
+        >
           <Portal>
             <Dialog.Backdrop />
             <Dialog.Positioner>
@@ -102,29 +103,26 @@ export const ChangeEmail = ({ getUserInfo }: ChangeEmailProps) => {
                 </Dialog.Header>
                 <Dialog.Body>
                   <p>
-                    The new email will be: <strong>{pendingEmail}</strong>
-                    <br />
-                    Are you sure you want to change your email to this?
+                    Change email to <strong>{pendingEmail}</strong>?
                   </p>
                 </Dialog.Body>
                 <Dialog.Footer>
                   <Dialog.ActionTrigger asChild>
-                    <Button variant="outline" type="button">
+                    <Button variant="outline" type="button" disabled={loading}>
                       Cancel
                     </Button>
                   </Dialog.ActionTrigger>
-                  <Dialog.ActionTrigger asChild>
-                    <Button
-                      type="button"
-                      onClick={saveConfirmedEmail}
-                      loading={loading}
-                    >
-                      Confirm and save
-                    </Button>
-                  </Dialog.ActionTrigger>
+                  <Button
+                    type="button"
+                    onClick={saveConfirmedEmail}
+                    loading={loading}
+                    disabled={loading || !pendingEmail}
+                  >
+                    Confirm and save
+                  </Button>
                 </Dialog.Footer>
                 <Dialog.CloseTrigger asChild type="button">
-                  <CloseButton size="sm" />
+                  <CloseButton size="sm" disabled={loading} />
                 </Dialog.CloseTrigger>
               </Dialog.Content>
             </Dialog.Positioner>

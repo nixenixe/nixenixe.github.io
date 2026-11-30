@@ -1,4 +1,4 @@
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 import { Button, Field, HStack, Input, Spinner, Text, VStack } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";

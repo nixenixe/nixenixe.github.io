@@ -1,4 +1,4 @@
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 import {
   Button, CloseButton, Combobox, createListCollection, Dialog, Field, HStack, IconButton, Input, NativeSelect, Portal, Spinner, Text, VStack,
 } from "@chakra-ui/react";
@@ -193,7 +193,7 @@ export const AddMealDialog = ({ date, onAdded, meal, disabled = false }: AddMeal
                             </Combobox.Control>
                             <Combobox.Positioner>
                               <Combobox.Content>
-                                <Combobox.Empty>Type a meal or search for a recipe.</Combobox.Empty>
+                                <Combobox.Empty>No recipes found.</Combobox.Empty>
                                 {collection.items.map((item) => (
                                   <Combobox.Item key={item.value} item={item}>
                                     <Combobox.ItemText>{item.label}</Combobox.ItemText>
@@ -223,7 +223,7 @@ export const AddMealDialog = ({ date, onAdded, meal, disabled = false }: AddMeal
                       <Text>Loading recipes...</Text>
                     </HStack>
                   ) : recipes.length === 0 ? (
-                    <Text role="status">No recipes yet. Type a meal to add it as free text.</Text>
+                    <Text role="status">No recipes yet.</Text>
                   ) : null}
                       <Field.Root required>
                         <Field.Label>Meal type</Field.Label>

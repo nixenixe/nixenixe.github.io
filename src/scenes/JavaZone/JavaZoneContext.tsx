@@ -1,19 +1,22 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import { createContext, useState, useEffect, useContext } from "react";
+import { createContext, useState, useEffect, useContext, useRef } from "react";
 import { getFavorites, removeFavorite, saveFavorite } from "./utils";
-import { UserContext, type FetchResult } from "@/types";
-import { toaster, Toaster } from "@/components/ui/toaster";
+import { UserContext, type FetchResult, type FetchResultWithData } from "@/types";
+import { toaster } from "@/components/ui/toaster-store";
+import { FullPageSpinner } from "@/components/FullPageSpinner";
+import { Message } from "@/components/Message";
 
 interface JavaZoneContextType {
   favorites: string[];
   toggleFavorite: (sessionId: string) => Promise<FetchResult>;
   isFavorite: (sessionId: string) => boolean;
+  isFavoritePending: (sessionId: string) => boolean;
 }
 
 const JavaZoneContext = createContext<JavaZoneContextType>({
-  favorites: [] as string[],
-  toggleFavorite: (_: string) => Promise.resolve("ERROR"),
-  isFavorite: (_: string) => false,
+  favorites: [],
+  toggleFavorite: () => Promise.resolve("ERROR"),
+  isFavorite: () => false,
+  isFavoritePending: () => false,
 });
 
 const JavaZoneContextProvider = ({
@@ -25,58 +28,78 @@ const JavaZoneContextProvider = ({
   const isLoggedIn = Boolean(
     userContext && userContext.user && userContext.user !== "ERROR",
   );
-  const [favorites, setFavorites] = useState<string[]>([]);
-
-  const toggleFavorite = async (
-    sessionId: string,
-  ): Promise<FetchResult> => {
-    if (isFavorite(sessionId)) {
-      const result = await removeFavorite(sessionId, isLoggedIn);
-      if (result === "SUCCESS") {
-        setFavorites(favorites.filter((fav) => fav !== sessionId));
-      } else {
-        toaster.create({
-          description: "Couldn't remove favorite",
-          type: "error",
-          closable: true,
-        });
-      }
-      return result;
-    } else {
-      const result = await saveFavorite(sessionId, isLoggedIn);
-      if (result === "SUCCESS") {
-        setFavorites([...favorites, sessionId]);
-      } else {
-        toaster.create({
-          description: "Couldn't save favorite",
-          type: "error",
-          closable: true,
-        });
-      }
-      return result;
-    }
-  };
-
-  const isFavorite = (sessionId: string) => favorites.includes(sessionId);
+  const [favorites, setFavorites] = useState<FetchResultWithData<string[]> | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [pendingIds, setPendingIds] = useState<string[]>([]);
+  const inFlight = useRef(new Map<string, Promise<FetchResult>>());
+  const generation = useRef(0);
 
   useEffect(() => {
-    (async () => {
-      const result = await getFavorites(isLoggedIn);
-      if (result !== "ERROR") {
-        setFavorites(result);
-      } else {
-        toaster.create({
-          description: "Failed to load favorites",
-          type: "error",
-          closable: true,
+    const requestId = ++generation.current;
+    const pending = inFlight.current;
+    getFavorites(isLoggedIn).catch(() => "ERROR" as const).then((result) => {
+      if (requestId === generation.current) setFavorites(result);
+    });
+    return () => {
+      generation.current += 1;
+      pending.clear();
+    };
+  }, [isLoggedIn, loadAttempt]);
+
+  if (favorites === null) return <FullPageSpinner />;
+  if (favorites === "ERROR") {
+    return <Message type="error" onRetry={() => {
+      setFavorites(null);
+      setLoadAttempt((attempt) => attempt + 1);
+    }}>Couldn't load favorites.</Message>;
+  }
+
+  const toggleFavorite = (sessionId: string): Promise<FetchResult> => {
+    const existing = inFlight.current.get(sessionId);
+    if (existing) return existing;
+
+    const wasFavorite = favorites.includes(sessionId);
+    const requestId = generation.current;
+    const request = (async (): Promise<FetchResult> => {
+      try {
+        const result = await (wasFavorite
+          ? removeFavorite(sessionId, isLoggedIn)
+          : saveFavorite(sessionId, isLoggedIn)).catch(() => "ERROR" as const);
+        if (requestId !== generation.current) return result;
+        if (result === "ERROR") {
+          toaster.create({
+            description: wasFavorite ? "Couldn't remove favorite" : "Couldn't save favorite",
+            type: "error",
+            closable: true,
+          });
+          return result;
+        }
+        setFavorites((current) => {
+          if (current === null || current === "ERROR") return current;
+          return wasFavorite
+            ? current.filter((id) => id !== sessionId)
+            : [...current, sessionId];
         });
+        return result;
+      } finally {
+        if (requestId === generation.current) {
+          inFlight.current.delete(sessionId);
+          setPendingIds((current) => current.filter((id) => id !== sessionId));
+        }
       }
     })();
-  }, [isLoggedIn]);
+    inFlight.current.set(sessionId, request);
+    setPendingIds((current) => [...current, sessionId]);
+    return request;
+  };
 
   return (
-    <JavaZoneContext.Provider value={{ favorites, toggleFavorite, isFavorite }}>
-      <Toaster />
+    <JavaZoneContext.Provider value={{
+      favorites,
+      toggleFavorite,
+      isFavorite: (sessionId) => favorites.includes(sessionId),
+      isFavoritePending: (sessionId) => pendingIds.includes(sessionId),
+    }}>
       {children}
     </JavaZoneContext.Provider>
   );

@@ -1,10 +1,11 @@
-import { supabase } from "@/supabaseClient";
 import { type ProfileInfo } from "@/types";
 import type { UserInfo } from "@/User.context";
-import { Button, Heading, Separator, Stack, Text } from "@chakra-ui/react";
+import { Box, Separator, Stack, Text } from "@chakra-ui/react";
 import { NameForm } from "./NameForm";
 import { ChangePassword } from "./ChangePassword";
 import { ChangeEmail } from "./ChangeEmail";
+import { PageHeader } from "@/components/PageHeader";
+import { LogoutButton } from "@/components/LogoutButton";
 
 interface ProfilePageProps {
   user: UserInfo;
@@ -20,20 +21,20 @@ export const ProfilePage = ({
   getUserInfo,
 }: ProfilePageProps) => {
   return (
-    <Stack gap={6} maxW="600px" mx="auto">
-      <Heading>{profile.name ? `Hi, ${profile.name}!` : "Profile"}</Heading>
-      <Text>
-        <strong>Email:</strong> {user.email}
-      </Text>
-      <ChangeEmail getUserInfo={getUserInfo} />
-      <Separator marginY={4} />
-      <NameForm profile={profile} getProfileInfo={getProfileInfo} />
-      <Separator marginY={4} />
-      <ChangePassword />
-      <Separator marginY={4} />
-      <Button onClick={() => supabase.auth.signOut()} variant="subtle" marginBottom={16}>
-        Log out
-      </Button>
-    </Stack>
+    <Box maxW="2xl" mx="auto">
+      <PageHeader title={profile.name ? `Hi, ${profile.name}!` : "Profile"} />
+      <Stack gap="6" padding={{ base: "5", md: "8" }} borderWidth="1px" borderRadius="xl" backgroundColor="bg.panel">
+        <Text>
+          <strong>Email:</strong> {user.email}
+        </Text>
+        <ChangeEmail getUserInfo={getUserInfo} />
+        <Separator marginY={4} />
+        <NameForm profile={profile} getProfileInfo={getProfileInfo} />
+        <Separator marginY={4} />
+        <ChangePassword />
+        <Separator marginY={4} />
+        <LogoutButton variant="subtle" alignSelf="start" />
+      </Stack>
+    </Box>
   );
 };

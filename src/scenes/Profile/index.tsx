@@ -13,8 +13,15 @@ export const Profile = () => {
     userContext.profile === "ERROR"
   ) {
     return (
-      <Message type="error">
-        Couldn't get user information. Please try again later.
+      <Message
+        type="error"
+        onRetry={userContext ? () => {
+          void userContext.getProfileInfo().catch((error) => {
+            console.error("Couldn't reload profile.", error);
+          });
+        } : undefined}
+      >
+        Couldn't load profile.
       </Message>
     );
   }

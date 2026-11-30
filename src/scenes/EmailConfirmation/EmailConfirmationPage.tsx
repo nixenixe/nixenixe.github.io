@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/supabaseClient";
 import { FullPageSpinner } from "@/components/FullPageSpinner";
 import { NarrowCenteredPage } from "@/components/NarrowCenteredPage";
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 
 export function EmailConfirmationPage() {
   const [loading, setLoading] = useState(true);

@@ -12,12 +12,12 @@ import type { Moment } from "moment";
 import moment from "moment";
 import { formatDuration } from "@/utils";
 import { saveTodoEndTime } from "./server";
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 
 interface TodoPageProps {
   tasks: Task[];
   savedEndTime: string;
-  refreshSettings: () => void;
+  refreshSettings: () => Promise<void>;
 }
 
 export const TodoTopBar = ({
@@ -70,7 +70,7 @@ export const TodoTopBar = ({
 
   const getTimeLeft = () => {
     const endTimeMoment = moment().set({
-      hour: parseInt(endTime),
+      hour: parseInt(savedEndTime),
       minute: 0,
       second: 0,
     });
@@ -88,7 +88,7 @@ export const TodoTopBar = ({
       if (timeUndone.length > 0) {
         const totalTime = timeUndone.reduce((p, a) => p + a);
         const endTimeMoment = moment().set({
-          hour: parseInt(endTime),
+          hour: parseInt(savedEndTime),
           minute: 0,
           second: 0,
         });
@@ -110,7 +110,7 @@ export const TodoTopBar = ({
       if (timeUndone.length > 0) {
         const totalTime = timeUndone.reduce((p, a) => p + a);
         const endTimeMoment = moment().set({
-          hour: parseInt(endTime),
+          hour: parseInt(savedEndTime),
           minute: 0,
           second: 0,
         });
@@ -121,29 +121,39 @@ export const TodoTopBar = ({
     return "-";
   };
 
-  const saveEndTime = (newTime: string) => {
-    const timeFormat = `${newTime}:00`;
+  const saveEndTime = async (newTime: string) => {
+    const hour = Number(newTime);
+    if (!newTime.trim() || !Number.isInteger(hour) || hour < 0 || hour > 23) {
+      toaster.create({ title: "Enter a whole hour from 0 to 23.", type: "error" });
+      return;
+    }
+    const timeFormat = `${String(hour).padStart(2, "0")}:00`;
     setSaveEndTimeLoading(true);
-    saveTodoEndTime(timeFormat).then((res) => {
-      setSaveEndTimeLoading(false);
-      if (res === "ERROR") {
+    try {
+      const result = await saveTodoEndTime(timeFormat).catch(() => "ERROR" as const);
+      if (result === "ERROR") {
         toaster.create({
           title: "Couldn't save end time. Please try again later.",
           type: "error",
         });
         return;
       }
-      refreshSettings();
-    });
+      setEndTime(String(hour).padStart(2, "0"));
+      await refreshSettings().catch(() => {
+        toaster.create({ title: "End time saved, but couldn't reload settings.", type: "error" });
+      });
+    } finally {
+      setSaveEndTimeLoading(false);
+    }
   };
 
   return (
     <Box
-      borderColor="colorPalette.focusRing"
+      borderColor="border.muted"
       borderWidth="1px"
-      borderRadius="md"
+      borderRadius="lg"
+      backgroundColor="bg.panel"
       padding="4"
-      paddingBottom="5px"
       justifyContent="space-between"
       display="flex"
       alignItems="start"
@@ -158,12 +168,13 @@ export const TodoTopBar = ({
           "End time",
           <HStack>
             <Editable.Root
-              value={savedEndTime}
+              value={endTime}
+              disabled={saveEndTimeLoading}
               onValueChange={(e) => setEndTime(e.value)}
-              onBlur={() => saveEndTime(endTime)}
+              onValueCommit={({ value }) => saveEndTime(value)}
             >
-              <Editable.Preview>{`${savedEndTime}:00`}</Editable.Preview>
-              <Editable.Input maxW="60px" type="number" />
+              <Editable.Preview>{`${endTime}:00`}</Editable.Preview>
+              <Editable.Input maxW="60px" type="number" min={0} max={23} step={1} aria-label="End hour" />
             </Editable.Root>
             {saveEndTimeLoading && <Spinner size="xs" color="colorPalette.500" />}
           </HStack>,

@@ -23,28 +23,21 @@ export const ForgotPasswordPage = () => {
     formState: { errors, isSubmitting },
   } = useForm<ForgotPasswordFormValues>();
 
-  function onSubmit(values: ForgotPasswordFormValues) {
-    return new Promise<void>((resolve) => {
-      setMessage(null);
-      sendPasswordResetEmail(values.email).then((res) => {
-        if (res.type === "ERROR") {
-          const messageText =
-            res.code === "over_email_send_rate_limit"
-              ? "Too many reset requests. Please wait a while before trying again."
-              : "Couldn't send reset email. Please try again later.";
-          setMessage({
-            type: "error",
-            text: messageText,
-          });
-          resolve();
-          return;
-        }
-        setMessage({
-          type: "success",
-          text: "A password reset email has been sent to your email address if it exists in our system. Please check your inbox and follow the instructions in the email to reset your password.",
-        });
-        resolve();
+  async function onSubmit(values: ForgotPasswordFormValues) {
+    setMessage(null);
+    const result = await sendPasswordResetEmail(values.email).catch(() => "ERROR" as const);
+    if (result === "ERROR" || result.type === "ERROR") {
+      setMessage({
+        type: "error",
+        text: result !== "ERROR" && result.code === "over_email_send_rate_limit"
+          ? "Too many reset requests. Please wait a while before trying again."
+          : "Couldn't send reset email. Please try again later.",
       });
+      return;
+    }
+    setMessage({
+      type: "success",
+      text: "Reset email sent if the account exists.",
     });
   }
 
@@ -68,6 +61,8 @@ export const ForgotPasswordPage = () => {
               },
             })}
             type="email"
+            autoComplete="email"
+            disabled={isSubmitting}
           />
           <Field.ErrorText width="full">
             <Field.ErrorIcon />
@@ -77,7 +72,7 @@ export const ForgotPasswordPage = () => {
 
         {message && <Message type={message.type}>{message.text}</Message>}
 
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting} loading={isSubmitting}>
           Send reset link
         </Button>
       </form>

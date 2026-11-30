@@ -1,4 +1,4 @@
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 import {
   Button,
   CloseButton,
@@ -56,9 +56,9 @@ export const ProductDialog = ({ product, refreshProducts }: ProductDialogProps) 
       ...values,
       name: values.name.trim(),
     };
-    const result = product
-      ? await updateProduct(product.id, productValues)
-      : await createProduct(productValues);
+    const result = await (product
+      ? updateProduct(product.id, productValues)
+      : createProduct(productValues)).catch(() => "ERROR" as const);
 
     if (result === "ERROR") {
       toaster.create({
@@ -83,9 +83,9 @@ export const ProductDialog = ({ product, refreshProducts }: ProductDialogProps) 
   const onProductAction = async (action: ProductAction, id: string) => {
     setAction(action);
     try {
-      const result = action === "archive"
-        ? await archiveProduct(id)
-        : await deleteProduct(id);
+      const result = await (action === "archive"
+        ? archiveProduct(id)
+        : deleteProduct(id)).catch(() => "ERROR" as const);
 
       if (result === "ERROR") {
         toaster.create({

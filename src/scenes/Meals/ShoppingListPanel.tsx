@@ -1,6 +1,7 @@
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 import { UserContext } from "@/types";
-import { Box, Button, Heading, HStack, IconButton, Popover, Portal, Spinner, Text, VStack } from "@chakra-ui/react";
+import { isAllowedUser } from "@/access";
+import { Box, Button, Heading, HStack, IconButton, Spinner, Text, VStack } from "@chakra-ui/react";
 import { useContext, useEffect, useState } from "react";
 import { LuRefreshCw, LuShoppingBasket, LuTrash2, LuUpload } from "react-icons/lu";
 import { deleteShoppingListItem, exportShoppingListToTodoist, getShoppingList, syncShoppingList } from "./server";
@@ -15,8 +16,7 @@ interface ShoppingListPanelProps {
 export const ShoppingListPanel = ({ weekStart, refreshKey }: ShoppingListPanelProps) => {
   const userContext = useContext(UserContext);
   const user = userContext?.user;
-  const allowedUserId = import.meta.env.VITE_TODOIST_ALLOWED_USER_ID;
-  const canExport = !!allowedUserId && !!user && user !== "ERROR" && user.id === allowedUserId;
+  const canExport = isAllowedUser(user);
   const [list, setList] = useState<ShoppingListWithItems | null>(null);
   const [loading, setLoading] = useState(true);
   const [settledRefreshKey, setSettledRefreshKey] = useState<number | null>(null);
@@ -24,7 +24,7 @@ export const ShoppingListPanel = ({ weekStart, refreshKey }: ShoppingListPanelPr
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const deleting = deletingId !== null;
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -72,7 +72,7 @@ export const ShoppingListPanel = ({ weekStart, refreshKey }: ShoppingListPanelPr
   };
 
   const onDelete = async (id: string) => {
-    setDeleting(true);
+    setDeletingId(id);
     try {
       const result = await deleteShoppingListItem(id).catch(() => "ERROR" as const);
       if (result === "ERROR") {
@@ -83,9 +83,8 @@ export const ShoppingListPanel = ({ weekStart, refreshKey }: ShoppingListPanelPr
         ...list,
         shopping_list_items: list.shopping_list_items.filter((item) => item.id !== id),
       } : list);
-      setDeletingId(null);
     } finally {
-      setDeleting(false);
+      setDeletingId(null);
     }
   };
 
@@ -180,7 +179,7 @@ export const ShoppingListPanel = ({ weekStart, refreshKey }: ShoppingListPanelPr
           <>
             {items.length === 0 ? (
               <Text fontSize="sm" color="fg.muted">
-                {list ? "Your shopping list is empty." : "Generate a shopping list from your planned meals."}
+                {list ? "Shopping list is empty." : "No shopping list."}
               </Text>
             ) : (
               <VStack as="ul" listStyleType="disc" margin="0" padding="0" paddingInlineStart="5" align="stretch" gap="0">
@@ -197,53 +196,19 @@ export const ShoppingListPanel = ({ weekStart, refreshKey }: ShoppingListPanelPr
                           </Text>
                         )}
                       </HStack>
-                    <Popover.Root
-                      open={deletingId === item.id}
-                      onOpenChange={({ open }) => {
-                        if (busy) return;
-                        setDeletingId((current) => open ? item.id : current === item.id ? null : current);
-                      }}
-                      positioning={{ placement: "bottom-end" }}
-                      closeOnEscape={!busy}
-                      closeOnInteractOutside={!busy}
-                      lazyMount
-                      unmountOnExit
-                    >
-                      <Popover.Trigger asChild>
-                        <IconButton
-                          type="button"
-                          aria-label={`Delete ${item.name} from shopping list`}
-                          title="Delete shopping item"
-                          variant="ghost"
-                          colorPalette="red"
-                          size="sm"
-                          disabled={busy}
-                        >
-                          <LuTrash2 aria-hidden="true" />
-                        </IconButton>
-                      </Popover.Trigger>
-                      <Portal>
-                        <Popover.Positioner>
-                          <Popover.Content>
-                            <Popover.Arrow />
-                            <Popover.Body>
-                              <Popover.Title fontWeight="bold">Delete shopping item</Popover.Title>
-                              <Popover.Description marginTop="3">
-                                Remove "{item.name}" from this shopping list? The ingredient and weekly essentials will not be deleted.
-                              </Popover.Description>
-                              <HStack justifyContent="end" marginTop="4">
-                                <Popover.CloseTrigger asChild>
-                                  <Button type="button" variant="outline" size="sm" disabled={busy}>Cancel</Button>
-                                </Popover.CloseTrigger>
-                                <Button type="button" colorPalette="red" size="sm" loading={deleting} disabled={busy} onClick={() => onDelete(item.id)}>
-                                  Delete
-                                </Button>
-                              </HStack>
-                            </Popover.Body>
-                          </Popover.Content>
-                        </Popover.Positioner>
-                      </Portal>
-                    </Popover.Root>
+                      <IconButton
+                        type="button"
+                        aria-label={`Delete ${item.name} from shopping list`}
+                        title="Delete shopping item"
+                        variant="ghost"
+                        colorPalette="red"
+                        size="sm"
+                        loading={deletingId === item.id}
+                        disabled={busy}
+                        onClick={() => onDelete(item.id)}
+                      >
+                        <LuTrash2 aria-hidden="true" />
+                      </IconButton>
                     </HStack>
                   </Box>
                 ))}

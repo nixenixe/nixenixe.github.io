@@ -1,64 +1,15 @@
 import { Menu } from "./components/Menu/Menu";
-import { Box } from "@chakra-ui/react";
-import { useEffect, useState } from "react";
-import { UserProvider, type UserInfo } from "./User.context";
-import { supabase } from "./supabaseClient";
+import { Box, Link } from "@chakra-ui/react";
+import { UserProvider } from "./User.context";
 import { FullPageSpinner } from "./components/FullPageSpinner";
 import { Message } from "./components/Message";
 import { Toaster } from "./components/ui/toaster";
-import type { FetchResultWithData, ProfileInfo } from "./types";
-import { getProfile } from "./server";
 import { Router } from "./Router";
+import { useUserSession } from "./useUserSession";
+import { isAllowedUser } from "./access";
 
 function App() {
-  const [user, setUser] = useState<FetchResultWithData<UserInfo> | null>(null);
-  const [profile, setProfile] = useState<FetchResultWithData<ProfileInfo> | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
-
-  useEffect(() => {
-    async function getInitialUser() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      setUser(user ? { id: user.id, email: user.email ?? "" } : null);
-      setAuthLoading(false);
-
-      if (user) {
-        const profileResult = await getProfile();
-        setProfile(profileResult);
-      }
-    }
-
-    getInitialUser();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(
-        session?.user
-          ? { id: session.user.id, email: session.user.email ?? "" }
-          : null,
-      );
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
-
-  const getProfileInfo = async () => {
-    const profileResult = await getProfile();
-    setProfile(profileResult);
-  };
-
-  const getUserInfo = async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    setUser(user ? { id: user.id, email: user.email ?? "" } : null);
-  };
+  const { user, profile, authLoading, getProfileInfo, getUserInfo, retryAuth } = useUserSession();
 
   const getContent = () => {
     if (authLoading) {
@@ -66,10 +17,10 @@ function App() {
     }
 
     if (user === "ERROR") {
-      return <Message type="error">Could't get user information</Message>;
+      return <Message type="error" onRetry={retryAuth}>Couldn't load account.</Message>;
     }
 
-    return <Router />;
+    return <Router key={user?.id ?? "anonymous"} />;
   };
 
   return (
@@ -80,19 +31,36 @@ function App() {
       getUserInfo={getUserInfo}
     >
       <Toaster />
-      <Menu isLoggedIn={!!user} />
-      <Box padding={{ base: "4", md: "6" }} maxW="1920px" mx="auto" w="full" height="100%" display="flex" flexDirection="column" marginBottom="6">
+      <Link
+        href="#main-content"
+        position="absolute"
+        top="3"
+        left="4"
+        zIndex="skipNav"
+        backgroundColor="bg.panel"
+        padding="3"
+        borderRadius="md"
+        transform="translateY(-200%)"
+        _focusVisible={{ transform: "translateY(0)", outline: "2px solid", outlineColor: "colorPalette.focusRing" }}
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        Skip to content
+      </Link>
+      <Menu showPrivateItems={isAllowedUser(user)} />
+      <Box as="main" id="main-content" tabIndex={-1} padding={{ base: "4", md: "8" }} maxW="1600px" mx="auto" w="full" flex="1" minW="0" _focus={{ outline: "none" }}>
         {getContent()}
       </Box>
       <Box
         as="footer"
         textAlign="center"
-        padding="2"
-        color="gray.500"
-        position="absolute"
-        bottom={0}
-        right={0}
-        fontSize="sm"
+        padding={{ base: "4", md: "6" }}
+        color="fg.muted"
+        borderTopWidth="1px"
+        borderColor="border.muted"
+        fontSize="xs"
       >
         &copy; {new Date().getFullYear()} Nixenixe. All rights reserved.
       </Box>

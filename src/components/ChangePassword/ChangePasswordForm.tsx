@@ -25,7 +25,6 @@ export const ChangePasswordForm = ({
   } = useForm<ChangePasswordFormType>({
     defaultValues: { newPassword: "", confirmNewPassword: "" },
   });
-  const newPasswordValue = getValues("newPassword");
 
   return (
     <VStack gap={6} w="full" asChild alignItems="start">
@@ -36,6 +35,8 @@ export const ChangePasswordForm = ({
           <Input
             {...register("newPassword", { required: true, minLength: 8 })}
             type="password"
+            autoComplete="new-password"
+            disabled={isSubmitting}
           />
           <Field.ErrorText width="full">
             <Field.ErrorIcon />
@@ -50,16 +51,18 @@ export const ChangePasswordForm = ({
             {...register("confirmNewPassword", {
               required: true,
               validate: (value) =>
-                value === newPasswordValue ? true : "Passwords do not match",
+                value === getValues("newPassword") ? true : "Passwords do not match",
             })}
             type="password"
+            autoComplete="new-password"
+            disabled={isSubmitting}
           />
           <Field.ErrorText width="full">
             <Field.ErrorIcon />
             {errors.confirmNewPassword?.message || "This field is required"}
           </Field.ErrorText>
         </Field.Root>
-        <Button type="submit" loading={isSubmitting} disabled={!isDirty}>
+        <Button type="submit" loading={isSubmitting} disabled={!isDirty || isSubmitting}>
           Change password
         </Button>
       </form>

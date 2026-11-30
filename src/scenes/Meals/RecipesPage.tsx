@@ -48,7 +48,7 @@ export const RecipesPage = () => {
         </VStack>
       );
     }
-    if (recipes.length === 0) return <Text>No recipes yet. Add a recipe to get started.</Text>;
+    if (recipes.length === 0) return <Text>No recipes yet.</Text>;
 
     const filteredRecipes = recipes.filter((recipe) =>
       recipe.title.toLowerCase().includes(searchQuery.trim().toLowerCase()),

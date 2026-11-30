@@ -14,8 +14,15 @@ export const NarrowCenteredPage: React.FC<NarrowCenteredPageProps> = ({
       gap={6}
       align="stretch"
       maxW="md"
+      width="full"
       mx="auto"
-      mt={10}
+      mt={{ base: "4", md: "10" }}
+      padding={{ base: "5", md: "8" }}
+      borderWidth="1px"
+      borderColor="border.muted"
+      borderRadius="xl"
+      backgroundColor="bg.panel"
+      boxShadow="sm"
       asChild={asChild}
     >
       {children}

@@ -19,6 +19,7 @@ import {
 } from "@chakra-ui/react";
 import { useContext, useEffect, useState } from "react";
 import { UserContext } from "@/types";
+import { isAllowedUser } from "@/access";
 import type { IconType } from "react-icons";
 import { GiComb, GiLipstick, GiPerfumeBottle } from "react-icons/gi";
 import {
@@ -41,9 +42,10 @@ import { ProductUsageDialog } from "./ProductUsageDialog";
 import { AdjustProductStockPopover } from "./AdjustProductStockPopover";
 import { ArchivedProductsDialog } from "./ArchivedProductsDialog";
 import { exportProductsToTodoist, openNewPackage } from "./server";
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 import { ProductUsageStats } from "./ProductUsageStats";
 import { getEstimatedNextOpeningDate, getNextOpeningBadgeColor } from "./utils";
+import { PageHeader } from "@/components/PageHeader";
 
 type SortKey = "name" | "stock" | "nextOpening";
 
@@ -73,8 +75,7 @@ export const ProductsPage = ({
 }: ProductsPageProps) => {
   const userContext = useContext(UserContext);
   const user = userContext?.user;
-  const allowedUserId = import.meta.env.VITE_TODOIST_ALLOWED_USER_ID;
-  const canExport = !!allowedUserId && !!user && user !== "ERROR" && user.id === allowedUserId;
+  const canExport = isAllowedUser(user);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 60_000);
@@ -120,7 +121,7 @@ export const ProductsPage = ({
 
     setIsExporting(true);
     try {
-      const result = await exportProductsToTodoist(productIds);
+      const result = await exportProductsToTodoist(productIds).catch(() => "ERROR" as const);
       if (result === "ERROR") {
         toaster.create({
           title: "Couldn't export products to Todoist. Please try again later.",
@@ -148,7 +149,7 @@ export const ProductsPage = ({
   const onOpenNewPackage = async (productId: string) => {
     setOpeningProductId(productId);
     try {
-      const result = await openNewPackage(productId);
+      const result = await openNewPackage(productId).catch(() => "ERROR" as const);
       if (result === "ERROR") {
         toaster.create({
           title: "Couldn't open a new unit. Please try again later.",
@@ -208,49 +209,43 @@ export const ProductsPage = ({
   });
 
   return (
-    <Box marginInline={{ base: "0", md: "12" }}>
-      <HStack
-        w="full"
-        justifyContent="space-between"
-        marginBottom="4"
-        gap="4"
-        wrap="wrap"
-      >
-        <Heading as="h1" fontSize="2xl">
-          Products
-        </Heading>
-        <HStack gap="3" w={{ base: "full", md: "auto" }} wrap="wrap">
-          <InputGroup
-            startElement={<LuSearch aria-hidden="true" />}
-            flex={{ base: "1 1 100%", md: "1" }}
-            minW="0"
-          >
-            <Input
-              type="search"
-              aria-label="Search products"
-              placeholder="Search products..."
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-            />
-          </InputGroup>
-          <ArchivedProductsDialog refreshProducts={refreshProducts} />
-          {canExport && (
-          <IconButton
-            aria-label="Export out-of-stock products needed in the next 14 days to Todoist"
-            title="Export out-of-stock products needed in the next 14 days to Todoist"
-            variant="outline"
-            loading={isExporting}
-            disabled={isExporting}
-            onClick={onExportToTodoist}
-          >
-            <LuUpload aria-hidden="true" />
-          </IconButton>
-          )}
-          <ProductDialog refreshProducts={refreshProducts} />
-        </HStack>
-      </HStack>
+    <Box>
+      <PageHeader
+        title="Products"
+        actions={
+          <HStack gap="3" w={{ base: "full", md: "auto" }} wrap="wrap">
+            <InputGroup
+              startElement={<LuSearch aria-hidden="true" />}
+              flex={{ base: "1 1 100%", md: "1" }}
+              minW="0"
+            >
+              <Input
+                type="search"
+                aria-label="Search products"
+                placeholder="Search products..."
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+              />
+            </InputGroup>
+            <ArchivedProductsDialog refreshProducts={refreshProducts} />
+            {canExport && (
+              <IconButton
+                aria-label="Export out-of-stock products needed in the next 14 days to Todoist"
+                title="Export out-of-stock products needed in the next 14 days to Todoist"
+                variant="outline"
+                loading={isExporting}
+                disabled={isExporting}
+                onClick={onExportToTodoist}
+              >
+                <LuUpload aria-hidden="true" />
+              </IconButton>
+            )}
+            <ProductDialog refreshProducts={refreshProducts} />
+          </HStack>
+        }
+      />
       {products.length === 0 ? (
-        <Text>No products yet.</Text>
+        <Text role="status" color="fg.muted">No products yet.</Text>
       ) : (
         <>
           <SegmentGroup.Root
@@ -260,6 +255,9 @@ export const ProductsPage = ({
               if (value !== null) setSelectedCategory(value);
             }}
             flexWrap="wrap"
+            minW="0"
+            maxW="full"
+            width={{ base: "full", md: "auto" }}
             marginBottom="4"
           >
             <SegmentGroup.Indicator />
@@ -280,11 +278,10 @@ export const ProductsPage = ({
                 key={key}
                 variant="ghost"
                 size="sm"
-                aria-label={`Sort by ${label.toLowerCase()}${
-                  sortBy.by === key
+                aria-label={`Sort by ${label.toLowerCase()}${sortBy.by === key
                     ? `, currently ${sortBy.direction === "asc" ? "ascending" : "descending"}`
                     : ""
-                }`}
+                  }`}
                 aria-pressed={sortBy.by === key}
                 onClick={() =>
                   setSortBy((current) => ({
@@ -308,7 +305,13 @@ export const ProductsPage = ({
             ))}
           </HStack>
           {sortedProducts.length === 0 && (
-            <Text role="status">No products match your search and category filters.</Text>
+            <HStack role="status" gap="3" wrap="wrap" marginBottom="4">
+              <Text color="fg.muted">No products match your search and category filters.</Text>
+              <Button type="button" variant="outline" size="sm" onClick={() => {
+                setSearchQuery("");
+                setSelectedCategory("ALL");
+              }}>Clear filters</Button>
+            </HStack>
           )}
           <SimpleGrid columns={{ base: 1 }} gap="6" w="full" role="list">
             {sortedProducts.map((product) => (
@@ -323,6 +326,7 @@ export const ProductsPage = ({
                   borderWidth="1px"
                   borderColor="border"
                   borderRadius="lg"
+                  backgroundColor="bg.panel"
                   padding={{ base: "4", md: "6" }}
                   shadow="sm"
                 >

@@ -1,4 +1,4 @@
-import { Button, Grid, GridItem, HStack } from "@chakra-ui/react";
+import { Button, Grid, GridItem, HStack, Text } from "@chakra-ui/react";
 import { useState } from "react";
 import { FaSortAlphaDown } from "react-icons/fa";
 import { FaSortAlphaUp } from "react-icons/fa";
@@ -6,12 +6,13 @@ import { TaskBox } from "./TaskBox";
 import type { SortType, Task, TodoSettings } from "./types";
 import { TodoTopBar } from "./TodoTopBar";
 import { AddTask } from "./AddTask";
+import { PageHeader } from "@/components/PageHeader";
 
 interface TodoPageProps {
   tasks: Task[];
   settings: TodoSettings;
-  refreshSettings: () => void;
-  refreshTasks: () => void;
+  refreshSettings: () => Promise<void>;
+  refreshTasks: () => Promise<void>;
 }
 
 export const TodoPage = ({
@@ -53,6 +54,7 @@ export const TodoPage = ({
 
   return (
     <>
+      <PageHeader title="To-do" />
       <TodoTopBar
         tasks={tasks}
         savedEndTime={endTime}
@@ -64,6 +66,8 @@ export const TodoPage = ({
           variant="ghost"
           size="xs"
           textDecoration={sortBy.by === "title" ? "underline" : "none"}
+          aria-pressed={sortBy.by === "title"}
+          aria-label={`Sort by task name, ${sortBy.by === "title" ? `currently ${sortBy.direction === "asc" ? "ascending" : "descending"}` : "not selected"}`}
           onClick={() =>
             setSortBy({
               by: "title",
@@ -73,9 +77,9 @@ export const TodoPage = ({
         >
           Task
           {sortBy.by === "title" && sortBy.direction === "asc" ? (
-            <FaSortAlphaDown />
+            <FaSortAlphaDown aria-hidden="true" />
           ) : (
-            <FaSortAlphaUp />
+            <FaSortAlphaUp aria-hidden="true" />
           )}
         </Button>
         <Button
@@ -84,6 +88,8 @@ export const TodoPage = ({
           textDecoration={
             sortBy.by === "duration_minutes" ? "underline" : "none"
           }
+          aria-pressed={sortBy.by === "duration_minutes"}
+          aria-label={`Sort by duration, ${sortBy.by === "duration_minutes" ? `currently ${sortBy.direction === "asc" ? "ascending" : "descending"}` : "not selected"}`}
           onClick={() =>
             setSortBy({
               by: "duration_minutes",
@@ -93,19 +99,24 @@ export const TodoPage = ({
         >
           Duration
           {sortBy.by === "duration_minutes" && sortBy.direction === "asc" ? (
-            <FaSortAlphaDown />
+            <FaSortAlphaDown aria-hidden="true" />
           ) : (
-            <FaSortAlphaUp />
+            <FaSortAlphaUp aria-hidden="true" />
           )}
         </Button>
       </HStack>
+      {tasks.length === 0 && (
+        <Text role="status" color="fg.muted" paddingBlock="6">
+          No tasks.
+        </Text>
+      )}
       <Grid
         paddingTop="2"
-        templateColumns={{ base: "repeat(1, 1fr)", md: "repeat(3, 1fr)" }}
+        templateColumns={{ base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))", xl: "repeat(3, minmax(0, 1fr))" }}
         gap="4"
       >
         {sortList(tasks).map((task) => (
-          <GridItem key={task.id}>
+          <GridItem key={task.id} minW="0">
             <TaskBox
               task={task}
               refreshTasks={refreshTasks}

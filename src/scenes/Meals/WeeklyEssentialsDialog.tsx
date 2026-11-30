@@ -1,5 +1,5 @@
 import { Badge, Button, CloseButton, Dialog, HStack, IconButton, Popover, Portal, Spinner, Table, Text, VStack } from "@chakra-ui/react";
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 import { useEffect, useState } from "react";
 import { deleteWeeklyEssential, getWeeklyEssentials, updateWeeklyEssential } from "./server";
 import type { WeeklyEssentialWithIngredient } from "./types";

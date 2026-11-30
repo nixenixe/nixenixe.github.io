@@ -17,21 +17,19 @@ export const ResetPasswordPage = () => {
   const navigate = useNavigate();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  function onSubmit(values: ChangePasswordFormType, reset: () => void) {
-    return new Promise<void>((resolve) => {
-      updatePassword(values.newPassword).then((res) => {
-        if (res.type === "ERROR") {
-          setErrorMessage(
-            res.message || "Couldn't reset password. Please try again later.",
-          );
-          resolve();
-          return;
-        }
-        resolve();
-        reset();
-        navigate(`${routes.LOGIN}?password_reset=success`, { replace: true });
-      });
-    });
+  async function onSubmit(values: ChangePasswordFormType, reset: () => void) {
+    setErrorMessage(null);
+    const result = await updatePassword(values.newPassword).catch(() => "ERROR" as const);
+    if (result === "ERROR" || result.type === "ERROR") {
+      setErrorMessage(
+        result === "ERROR"
+          ? "Couldn't reset password. Please try again later."
+          : result.message || "Couldn't reset password. Please try again later.",
+      );
+      return;
+    }
+    reset();
+    navigate(`${routes.LOGIN}?password_reset=success`, { replace: true });
   }
 
   if (params.errorCode === "otp_expired") {

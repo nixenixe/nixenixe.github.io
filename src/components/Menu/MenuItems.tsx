@@ -1,39 +1,44 @@
 import { routes } from "@/routes";
 import { HStack, Link, VStack } from "@chakra-ui/react";
-import { Link as ReactLink } from "react-router-dom";
+import { Link as ReactLink, matchPath, useLocation } from "react-router-dom";
 
 interface MenuItemsProps {
   isMobile?: boolean;
-  isLoggedIn: boolean;
+  showPrivateItems: boolean;
   toggleMobileMenu?: () => void;
 }
 
 const menuItems = [
   { label: "To-do", path: routes.HOME },
   { label: "Vacation", path: routes.VACATION },
-  { label: "JavaZone", path: routes.JAVAZONE.PROGRAM, public: true },
+  { label: "JavaZone", path: routes.JAVAZONE.PROGRAM, match: routes.JAVAZONE.ROOT, public: true },
   { label: "Products", path: routes.PRODUCTS },
   { label: "Workouts", path: routes.WORKOUTS },
-  { label: "Meals", path: routes.MEALS.PLANNER }
+  { label: "Meals", path: routes.MEALS.PLANNER, match: routes.MEALS.ROOT },
 ];
 
-export const MenuItems = ({ isMobile = false, isLoggedIn, toggleMobileMenu }: MenuItemsProps) => {
+export const MenuItems = ({ isMobile = false, showPrivateItems, toggleMobileMenu }: MenuItemsProps) => {
   const Tag = isMobile ? VStack : HStack;
-
-  const getMenuItems = () => {
-    return menuItems.filter(item => isLoggedIn || (!isLoggedIn && item.public));
-  };
+  const { pathname } = useLocation();
+  const visibleItems = menuItems.filter((item) => showPrivateItems || item.public);
 
   return (
-    <Tag>
-      {getMenuItems().map((item) => (
+    <Tag align={isMobile ? "stretch" : "center"} gap="1">
+      {visibleItems.map((item) => (
         <Link
           key={item.path}
           asChild
-          variant="underline"
-          fontWeight="bold"
-          fontSize={isMobile ? "2xl" : "md"}
-          padding={isMobile ? "4" : "2"}
+          variant="plain"
+          aria-current={matchPath(item.match ?? item.path, pathname) ? "page" : undefined}
+          fontWeight="medium"
+          fontSize={isMobile ? "md" : "sm"}
+          color="fg.muted"
+          paddingInline="3"
+          paddingBlock="2"
+          minHeight="11"
+          borderRadius="lg"
+          _hover={{ backgroundColor: "bg.muted", color: "fg", textDecoration: "none" }}
+          _currentPage={{ backgroundColor: "colorPalette.subtle", color: "colorPalette.fg", fontWeight: "semibold" }}
         >
           <ReactLink
             to={item.path}

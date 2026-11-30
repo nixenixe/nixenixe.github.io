@@ -1,7 +1,7 @@
-import { toaster } from "@/components/ui/toaster";
-import { Badge, Box, Button, Heading, HStack, Icon, IconButton, Popover, Portal, Text, VStack } from "@chakra-ui/react";
+import { toaster } from "@/components/ui/toaster-store";
+import { Badge, Box, Button, Collapsible, Heading, HStack, Icon, IconButton, Popover, Portal, Text, VStack } from "@chakra-ui/react";
 import { useState } from "react";
-import { LuCookingPot, LuTrash2, LuUsers, LuUtensils } from "react-icons/lu";
+import { LuChevronDown, LuCookingPot, LuTrash2, LuUsers, LuUtensils } from "react-icons/lu";
 import { RecipeDialog } from "./RecipeDialog";
 import { deleteRecipe } from "./server";
 import type { RecipeWithIngredients } from "./types";
@@ -120,14 +120,22 @@ export const RecipeBox = ({ recipe, refreshRecipes }: RecipeBoxProps) => {
         </Badge>
       </Box>
       <VStack align="stretch" gap="5" padding={{ base: "4", md: "5" }}>
+        <Collapsible.Root asChild defaultOpen={false} lazyMount>
         <Box as="section">
-          <HStack gap="2" marginBottom="3">
+          <Collapsible.Trigger asChild>
+          <Button type="button" variant="ghost" size="sm" width="full" justifyContent="start" aria-label={`Toggle ingredients for ${recipe.title}`}>
             <Icon as={LuCookingPot} color="colorPalette.fg" boxSize="4" aria-hidden="true" />
-            <Heading as="h3" fontSize="sm">Ingredients</Heading>
+            <Heading as="span" role="heading" aria-level={3} fontSize="sm">Ingredients</Heading>
             <Badge variant="subtle" borderRadius="full">
               {recipe.recipe_ingredients.length}
             </Badge>
-          </HStack>
+            <Collapsible.Indicator asChild marginInlineStart="auto" transition="transform 0.2s" _open={{ transform: "rotate(180deg)" }}>
+              <LuChevronDown aria-hidden="true" />
+            </Collapsible.Indicator>
+          </Button>
+          </Collapsible.Trigger>
+          <Collapsible.Content>
+          <Box paddingTop="3">
           {recipe.recipe_ingredients.length === 0 ? (
             <Text fontSize="sm" color="fg.muted">No ingredients listed.</Text>
           ) : (
@@ -171,7 +179,10 @@ export const RecipeBox = ({ recipe, refreshRecipes }: RecipeBoxProps) => {
               ))}
             </Box>
           )}
+          </Box>
+          </Collapsible.Content>
         </Box>
+        </Collapsible.Root>
       </VStack>
     </Box>
   );

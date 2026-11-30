@@ -17,7 +17,7 @@ import { useState } from "react";
 import { LuHistory, LuTrash2 } from "react-icons/lu";
 import type { ProductUsage, ProductWithUsage } from "./types";
 import { deleteProductUsage, finishPackage, updateProductUsage } from "./server";
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 
 interface ProductUsageDialogProps {
   product: ProductWithUsage;
@@ -63,7 +63,7 @@ export const ProductUsageDialog = ({ product, refreshProducts }: ProductUsageDia
 
     setUpdatingUsageId(usage.id);
     try {
-      const result = await updateProductUsage(usage.id, values);
+      const result = await updateProductUsage(usage.id, values).catch(() => "ERROR" as const);
       if (result === "ERROR") {
         toaster.create({
           title: `Couldn't update ${dateLabel} date. Please try again later.`,
@@ -86,7 +86,7 @@ export const ProductUsageDialog = ({ product, refreshProducts }: ProductUsageDia
   const onFinishUsage = async (usageId: string) => {
     setFinishingUsageId(usageId);
     try {
-      const result = await finishPackage(usageId, new Date().toISOString());
+      const result = await finishPackage(usageId, new Date().toISOString()).catch(() => "ERROR" as const);
       if (result === "ERROR") {
         toaster.create({
           title: "Couldn't finish unit. Please try again later.",
@@ -108,7 +108,7 @@ export const ProductUsageDialog = ({ product, refreshProducts }: ProductUsageDia
   const onDeleteUsage = async (usageId: string) => {
     setDeletingUsageId(usageId);
     try {
-      const result = await deleteProductUsage(usageId);
+      const result = await deleteProductUsage(usageId).catch(() => "ERROR" as const);
       if (result === "ERROR") {
         toaster.create({
           title: "Couldn't delete product usage. Please try again later.",

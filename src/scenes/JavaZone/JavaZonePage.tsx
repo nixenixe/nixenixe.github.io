@@ -1,46 +1,42 @@
-import { Tabs, Text } from "@chakra-ui/react";
-import { JavaZoneRouter } from "./JavaZoneRouter";
-import { routes } from "@/routes";
-import { Link } from "react-router-dom";
-import { IoIosHeart } from "react-icons/io";
+import { Box, Tabs } from "@chakra-ui/react";
+import { useMatch, useNavigate } from "react-router-dom";
+import { IoIosHeart, IoIosListBox } from "react-icons/io";
 import { IoCalendar } from "react-icons/io5";
-import { IoIosListBox } from "react-icons/io";
+import { PageHeader } from "@/components/PageHeader";
+import { routes } from "@/routes";
+import { JavaZoneRouter } from "./JavaZoneRouter";
 import type { Session } from "./type";
 import { JavaZoneContextProvider } from "./JavaZoneContext";
 
 interface JavaZonePageProps {
-    sessions: Session[];
+  sessions: Session[];
 }
 
 export const JavaZonePage = ({ sessions }: JavaZonePageProps) => {
-    return (
-        <JavaZoneContextProvider>
-            <div style={{ height: "100%" }}>
-                <Text fontSize="2xl" fontWeight="bold" marginBottom="4">JavaZone</Text>
-                <Tabs.Root defaultValue="program">
-                    <Tabs.List>
-                        <Tabs.Trigger value="program" asChild>
-                            <Link to={routes.JAVAZONE.PROGRAM}>
-                                <IoIosListBox />
-                                Program
-                            </Link>
-                        </Tabs.Trigger>
-                        <Tabs.Trigger value="favorites" asChild>
-                            <Link to={routes.JAVAZONE.FAVORITES}>
-                                <IoIosHeart />
-                                Favorites
-                            </Link>
-                        </Tabs.Trigger>
-                        <Tabs.Trigger value="calendar" asChild>
-                            <Link to={routes.JAVAZONE.CALENDAR}>
-                                <IoCalendar />
-                                Calendar
-                            </Link>
-                        </Tabs.Trigger>
-                    </Tabs.List>
-                </Tabs.Root>
-                <JavaZoneRouter sessions={sessions} />
-            </div>
-        </JavaZoneContextProvider>
-    );
+  const navigate = useNavigate();
+  const favoritesMatch = useMatch(routes.JAVAZONE.FAVORITES);
+  const calendarMatch = useMatch(routes.JAVAZONE.CALENDAR);
+
+  return (
+    <JavaZoneContextProvider>
+      <Box minW="0">
+        <PageHeader title="JavaZone" />
+        <Tabs.Root
+          value={calendarMatch ? "calendar" : favoritesMatch ? "favorites" : "program"}
+          onValueChange={({ value }) => navigate(
+            value === "calendar" ? routes.JAVAZONE.CALENDAR
+              : value === "favorites" ? routes.JAVAZONE.FAVORITES
+                : routes.JAVAZONE.PROGRAM,
+          )}
+        >
+          <Tabs.List overflowX="auto" marginBottom="6">
+            <Tabs.Trigger value="program"><IoIosListBox aria-hidden="true" />Program</Tabs.Trigger>
+            <Tabs.Trigger value="favorites"><IoIosHeart aria-hidden="true" />Favorites</Tabs.Trigger>
+            <Tabs.Trigger value="calendar"><IoCalendar aria-hidden="true" />Calendar</Tabs.Trigger>
+          </Tabs.List>
+        </Tabs.Root>
+        <JavaZoneRouter sessions={sessions} />
+      </Box>
+    </JavaZoneContextProvider>
+  );
 };

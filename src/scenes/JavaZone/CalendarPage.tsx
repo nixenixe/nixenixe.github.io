@@ -16,6 +16,7 @@ import {
   Portal,
 } from "@chakra-ui/react";
 import { useContext, useRef, useState } from "react";
+import { useTheme } from "next-themes";
 import { JavaZoneContext } from "./JavaZoneContext";
 import { getSessionStart, getSessionEnd } from "./utils";
 import { IoIosHeart, IoIosHeartEmpty } from "react-icons/io";
@@ -25,6 +26,7 @@ interface CalendarPageProps {
   sessions: Session[];
 }
 export const CalendarPage = ({ sessions }: CalendarPageProps) => {
+  const { resolvedTheme } = useTheme();
   const [selectedEvent, setSelectedEvent] = useState<Session | null>(null);
   const context = useContext(JavaZoneContext);
   const [selectedDate, setSelectedDate] = useState<"2026-09-02" | "2026-09-03">(
@@ -57,6 +59,8 @@ export const CalendarPage = ({ sessions }: CalendarPageProps) => {
     <>
       <HStack gap="6" width="100%" wrap="wrap" marginTop="6" marginBottom="6">
         <Button
+          type="button"
+          aria-pressed={selectedDate === "2026-09-02"}
           variant={selectedDate === "2026-09-02" ? "solid" : "subtle"}
           onClick={() => {
             setSelectedDate("2026-09-02");
@@ -66,6 +70,8 @@ export const CalendarPage = ({ sessions }: CalendarPageProps) => {
           Wednesday
         </Button>
         <Button
+          type="button"
+          aria-pressed={selectedDate === "2026-09-03"}
           variant={selectedDate === "2026-09-03" ? "solid" : "subtle"}
           onClick={() => {
             setSelectedDate("2026-09-03");
@@ -78,7 +84,7 @@ export const CalendarPage = ({ sessions }: CalendarPageProps) => {
       <FullCalendar
         ref={calendarRef}
         plugins={[themePlugin, timeGridPlugin]}
-        colorScheme="light"
+        colorScheme={resolvedTheme === "dark" ? "dark" : "light"}
         initialView="timeGridDay"
         height="auto"
         headerToolbar={false}
@@ -124,6 +130,10 @@ export const CalendarPage = ({ sessions }: CalendarPageProps) => {
 
               <Dialog.Footer>
                 <Button
+                  type="button"
+                  aria-pressed={context.isFavorite(selectedEvent?.id ?? "")}
+                  loading={context.isFavoritePending(selectedEvent?.id ?? "")}
+                  disabled={context.isFavoritePending(selectedEvent?.id ?? "")}
                   variant={
                     context.isFavorite(selectedEvent?.id ?? "")
                       ? "subtle"
@@ -134,9 +144,9 @@ export const CalendarPage = ({ sessions }: CalendarPageProps) => {
                   }
                 >
                   {context.isFavorite(selectedEvent?.id ?? "") ? (
-                    <IoIosHeart />
+                    <IoIosHeart aria-hidden="true" />
                   ) : (
-                    <IoIosHeartEmpty />
+                    <IoIosHeartEmpty aria-hidden="true" />
                   )}
                   Favorite
                   {context.isFavorite(selectedEvent?.id ?? "") ? "d" : ""}

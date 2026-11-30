@@ -12,4 +12,22 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "framework",
+              test: /[\\/]node_modules[\\/](?:react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+            },
+            {
+              name: "supabase",
+              test: /[\\/]node_modules[\\/]@supabase[\\/]/,
+            },
+          ],
+        },
+      },
+    },
+  },
 })

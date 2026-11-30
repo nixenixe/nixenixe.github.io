@@ -58,12 +58,20 @@ export const getDay = (date: Date | null): string | null => {
     return date.getDay() === 3 ? "Wednesday" : date.getDay() === 4 ? "Thursday" : null;
 };
 
+function getStoredFavorites(): string[] {
+    const value: unknown = JSON.parse(localStorage.getItem("favorites") ?? "[]");
+    if (!Array.isArray(value) || !value.every((id: unknown): id is string => typeof id === "string")) {
+        throw new Error("Invalid stored favorites.");
+    }
+    return value;
+}
+
 export const saveFavorite = async (sessionId: string, isLoggedIn: boolean): Promise<FetchResult> => {
     if (isLoggedIn) {
         const result = await addFavoriteTalk(sessionId);
         return result;
     }
-    const favorites = JSON.parse(localStorage.getItem("favorites") ?? "[]") as string[];
+    const favorites = getStoredFavorites();
     if (!favorites.includes(sessionId)) {
         favorites.push(sessionId);
         localStorage.setItem("favorites", JSON.stringify(favorites));
@@ -76,7 +84,7 @@ export const removeFavorite = async (sessionId: string, isLoggedIn: boolean): Pr
         const result = await removeFavoriteTalk(sessionId);
         return result;
     }
-    const favorites = JSON.parse(localStorage.getItem("favorites") ?? "[]") as string[];
+    const favorites = getStoredFavorites();
     const index = favorites.indexOf(sessionId);
     if (index !== -1) {
         favorites.splice(index, 1);
@@ -90,7 +98,7 @@ export const getFavorites = async (isLoggedIn: boolean): Promise<FetchResultWith
         const result = await getFavoriteTalkIds();
         return result;
     }
-    return JSON.parse(localStorage.getItem("favorites") ?? "[]") as string[];
+    return getStoredFavorites();
 };
 
 export const capitalize = (str: string): string => {

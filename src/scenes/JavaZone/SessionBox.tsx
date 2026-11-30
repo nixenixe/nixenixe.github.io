@@ -12,21 +12,26 @@ interface SessionBoxProps {
 
 export const SessionBox = ({ session }: SessionBoxProps) => {
     const context = useContext(JavaZoneContext);
+    const isFavorite = context.isFavorite(session.id);
+    const isPending = context.isFavoritePending(session.id);
 
     return (
         <VStack width="100%" height="100%" align="stretch">
             <HStack align="center" justify="space-between" width="100%">
-                <Text fontSize="sm" color="gray.500">{formatTime(getSessionStart(session)) ?? "-"}</Text>
+                <Text fontSize="sm" color="fg.muted">{formatTime(getSessionStart(session)) ?? "-"}</Text>
                 <IconButton
-                    aria-label="Add to favorites"
+                    aria-label={`Favorite ${session.title}`}
+                    aria-pressed={isFavorite}
+                    loading={isPending}
+                    disabled={isPending}
+                    type="button"
+                    position="relative"
+                    zIndex="1"
                     size="sm"
                     variant="ghost"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        context.toggleFavorite(session.id);
-                    }}
+                    onClick={() => context.toggleFavorite(session.id)}
                 >
-                    {context.isFavorite(session.id) ? <IoIosHeart /> : <IoIosHeartEmpty />}
+                    {isFavorite ? <IoIosHeart aria-hidden="true" /> : <IoIosHeartEmpty aria-hidden="true" />}
                 </IconButton>
             </HStack>
             <Text fontWeight="bold" height="100px">{session.title}</Text>

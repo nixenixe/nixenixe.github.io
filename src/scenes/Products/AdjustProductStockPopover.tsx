@@ -1,7 +1,7 @@
 import { Button, HStack, IconButton, Popover, Portal, Text } from "@chakra-ui/react";
 import { useState } from "react";
 import { LuMinus, LuPackage, LuPlus } from "react-icons/lu";
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 import { adjustProductStock } from "./server";
 import type { Product } from "./types";
 
@@ -21,7 +21,8 @@ export const AdjustProductStockPopover = ({
   const onAdjustStock = async () => {
     setIsSubmitting(true);
     try {
-      const result = await adjustProductStock(product.id, selectedStock - product.stock);
+      const result = await adjustProductStock(product.id, selectedStock - product.stock)
+        .catch(() => "ERROR" as const);
       if (result === "ERROR") {
         toaster.create({
           title: "Couldn't adjust stock. Please try again later.",

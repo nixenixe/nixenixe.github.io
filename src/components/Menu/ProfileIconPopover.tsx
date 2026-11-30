@@ -6,15 +6,16 @@ import {
   Text,
   Separator,
   Stack,
-  Link,
   Button,
   HStack,
+  IconButton,
 } from "@chakra-ui/react";
 import { useContext } from "react";
 import { FaCircleUser } from "react-icons/fa6";
 import { Link as ReactLink } from "react-router-dom";
 import { IoMdSettings } from "react-icons/io";
-import { supabase } from "@/supabaseClient";
+import { LogoutButton } from "../LogoutButton";
+import { routes } from "@/routes";
 
 export const ProfileIconPopover = () => {
   const userContext = useContext(UserContext);
@@ -35,15 +36,15 @@ export const ProfileIconPopover = () => {
   return (
     <Popover.Root positioning={{ placement: "bottom-end" }} size="xs">
       <Popover.Trigger asChild>
-        <button style={{ cursor: "pointer", marginLeft: "auto" }}>
+        <IconButton type="button" variant="ghost" aria-label="Open account menu" borderRadius="full">
           <Icon asChild>
-            <FaCircleUser size={30} />
+            <FaCircleUser aria-hidden="true" />
           </Icon>
-        </button>
+        </IconButton>
       </Popover.Trigger>
       <Portal>
         <Popover.Positioner>
-          <Popover.Content width="auto">
+          <Popover.Content width="xs" maxW="calc(100vw - 2rem)">
             <Popover.Arrow />
             <Popover.Body>
               <Stack gap={0}>
@@ -53,19 +54,18 @@ export const ProfileIconPopover = () => {
                       ? `Hi, ${profile.name}!`
                       : "Account:"}
                   </Text>
-                  <Text fontSize="sm">{userContext.user.email}</Text>
+                  <Text fontSize="sm" color="fg.muted" overflowWrap="anywhere">{userContext.user.email}</Text>
                 </div>
                 <Separator marginTop={4} marginBottom={2} />
-                <Popover.Trigger asChild>
+                <Popover.CloseTrigger asChild>
                   <Button
-                    as={Link}
                     variant="ghost"
                     justifyContent="start"
                     paddingInline={2}
                     size="xs"
                     asChild
                   >
-                    <ReactLink to="/profile">
+                    <ReactLink to={routes.PROFILE}>
                       <HStack>
                         <Icon asChild>
                           <IoMdSettings />
@@ -74,17 +74,9 @@ export const ProfileIconPopover = () => {
                       </HStack>
                     </ReactLink>
                   </Button>
-                </Popover.Trigger>
+                </Popover.CloseTrigger>
                 <Separator marginTop={2} marginBottom={4} />
-                <Popover.Trigger asChild>
-                  <Button
-                    onClick={() => supabase.auth.signOut()}
-                    size="xs"
-                    variant="subtle"
-                  >
-                    Log out
-                  </Button>
-                </Popover.Trigger>
+                <LogoutButton size="sm" variant="subtle" />
               </Stack>
             </Popover.Body>
           </Popover.Content>

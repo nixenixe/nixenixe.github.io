@@ -30,23 +30,18 @@ export const LoginPage = () => {
   const [visible, setVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>("");
 
-  const submitLogin = (data: LoginForm) => {
-    return new Promise<void>((resolve) => {
-      setErrorMessage("");
-      handleLogin(data.email, data.password).then((res) => {
-        if (res.type === "ERROR") {
-          const message =
-            res.code === "invalid_credentials"
-              ? "Either email or password is incorrect. Please try again."
-              : "Couldn't log in. Please try again later.";
-          setErrorMessage(message);
-          resolve();
-          return;
-        }
-        resolve();
-        navigate(routes.HOME);
-      });
-    });
+  const submitLogin = async (data: LoginForm) => {
+    setErrorMessage("");
+    const result = await handleLogin(data.email, data.password).catch(() => "ERROR" as const);
+    if (result === "ERROR" || result.type === "ERROR") {
+      setErrorMessage(
+        result !== "ERROR" && result.code === "invalid_credentials"
+          ? "Either email or password is incorrect. Please try again."
+          : "Couldn't log in. Please try again later.",
+      );
+      return;
+    }
+    navigate(routes.HOME);
   };
 
   return (
@@ -64,6 +59,7 @@ export const LoginPage = () => {
             <Field.Label>Email</Field.Label>
             <Input
               type="email"
+              disabled={isSubmitting}
               autoComplete="email"
               {...register("email", {
                 required: true,
@@ -84,6 +80,7 @@ export const LoginPage = () => {
               <Field.Label>Password</Field.Label>
               <PasswordInput
                 type="password"
+                disabled={isSubmitting}
                 visible={visible}
                 onVisibleChange={setVisible}
                 autoComplete="current-password"

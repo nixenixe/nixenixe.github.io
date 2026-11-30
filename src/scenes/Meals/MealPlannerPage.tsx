@@ -1,5 +1,5 @@
 import { Badge, Box, Button, Heading, HStack, IconButton, Popover, Portal, Separator, Skeleton, Spinner, Text, VStack } from "@chakra-ui/react";
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 import moment from "moment";
 import { useEffect, useState } from "react";
 import { LuChevronLeft, LuChevronRight, LuTrash2 } from "react-icons/lu";

@@ -1,36 +1,35 @@
-import { Drawer, Icon, Portal, useDisclosure } from "@chakra-ui/react";
+import { CloseButton, Drawer, IconButton, Portal } from "@chakra-ui/react";
+import { useState } from "react";
 import { IoMenu } from "react-icons/io5";
-import { IoClose } from "react-icons/io5";
 import { MenuItems } from "./MenuItems";
 
 interface MobileMenuProps {
-  isLoggedIn: boolean;
+  showPrivateItems: boolean;
 }
 
-export const MobileMenu = ({ isLoggedIn }: MobileMenuProps) => {
-  const { open, onToggle } = useDisclosure();
-  const IconTag = open ? IoClose : IoMenu;
+export const MobileMenu = ({ showPrivateItems }: MobileMenuProps) => {
+  const [open, setOpen] = useState(false);
+
   return (
-    <Drawer.Root
-      open={open}
-      onOpenChange={onToggle}
-      size="full"
-      placement="bottom"
-    >
+    <Drawer.Root open={open} onOpenChange={({ open }) => setOpen(open)} size="xs" placement="end">
       <Drawer.Trigger asChild>
-        <button style={{cursor: 'pointer'}}>
-          <Icon asChild color="fg">
-            <IconTag size={30} />
-          </Icon>
-        </button>
+        <IconButton type="button" variant="ghost" aria-label="Open navigation menu">
+          <IoMenu aria-hidden="true" />
+        </IconButton>
       </Drawer.Trigger>
       <Portal>
-        <Drawer.Backdrop backgroundColor="transparent" />
-        <Drawer.Positioner marginTop="54px">
-          <Drawer.Content bg="colorPalette.emphasized" shadow="none">
-            <Drawer.Body>
-              <MenuItems isMobile isLoggedIn={isLoggedIn} toggleMobileMenu={onToggle} />
+        <Drawer.Backdrop />
+        <Drawer.Positioner>
+          <Drawer.Content>
+            <Drawer.Header borderBottomWidth="1px">
+              <Drawer.Title>Navigation</Drawer.Title>
+            </Drawer.Header>
+            <Drawer.Body as="nav" aria-label="Mobile navigation" paddingTop="4">
+              <MenuItems isMobile showPrivateItems={showPrivateItems} toggleMobileMenu={() => setOpen(false)} />
             </Drawer.Body>
+            <Drawer.CloseTrigger asChild>
+              <CloseButton aria-label="Close navigation menu" size="sm" />
+            </Drawer.CloseTrigger>
           </Drawer.Content>
         </Drawer.Positioner>
       </Portal>

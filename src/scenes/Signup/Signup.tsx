@@ -28,30 +28,19 @@ export const SignupPage = () => {
     text: string;
   } | null>(null);
 
-  const submitSignup = (data: SignupForm) => {
-    return new Promise<void>((resolve) => {
-      setMessage(null);
-      createUser({
-        email: data.email,
-        password: data.password,
-        name: data.name,
-      }).then((res) => {
-        if (res.type === "ERROR") {
-          setMessage({
-            type: "error",
-            text:
-              res.code === "over_email_send_rate_limit"
-                ? "Too many signup requests. Please wait a while before trying again."
-                : "Couldn't create account. Please try again later.",
-          });
-          resolve();
-          return;
-        }
-        navigate(routes.SIGNUP_SUCCESS);
-        resolve();
-        return;
+  const submitSignup = async (data: SignupForm) => {
+    setMessage(null);
+    const result = await createUser(data).catch(() => "ERROR" as const);
+    if (result === "ERROR" || result.type === "ERROR") {
+      setMessage({
+        type: "error",
+        text: result !== "ERROR" && result.code === "over_email_send_rate_limit"
+          ? "Too many signup requests. Please wait a while before trying again."
+          : "Couldn't create account. Please try again later.",
       });
-    });
+      return;
+    }
+    navigate(routes.SIGNUP_SUCCESS);
   };
 
   return (
@@ -63,6 +52,7 @@ export const SignupPage = () => {
             <Field.Label>Name</Field.Label>
             <Input
               type="text"
+              disabled={isSubmitting}
               autoComplete="name"
               {...register("name", { required: true })}
             />
@@ -76,6 +66,7 @@ export const SignupPage = () => {
             <Field.Label>Email</Field.Label>
             <Input
               type="email"
+              disabled={isSubmitting}
               autoComplete="email"
               {...register("email", {
                 required: true,
@@ -95,9 +86,10 @@ export const SignupPage = () => {
             <Field.Label>Password</Field.Label>
             <PasswordInput
               type="password"
+              disabled={isSubmitting}
               visible={visible}
               onVisibleChange={setVisible}
-              autoComplete="current-password"
+              autoComplete="new-password"
               {...register("password", {
                 required: true,
                 minLength: {

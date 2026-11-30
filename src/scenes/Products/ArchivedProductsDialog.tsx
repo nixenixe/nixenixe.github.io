@@ -2,7 +2,7 @@ import { Button, CloseButton, Dialog, HStack, Portal, Spinner, Table, Text } fro
 import { useEffect, useState } from "react";
 import { LuArchive, LuArchiveRestore } from "react-icons/lu";
 import { Message } from "@/components/Message";
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 import type { FetchResultWithData } from "@/types";
 import { getArchivedProducts, unarchiveProduct } from "./server";
 import { categoryLabels, type ProductWithUsage } from "./types";
@@ -20,9 +20,10 @@ export const ArchivedProductsDialog = ({ refreshProducts }: ArchivedProductsDial
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    getArchivedProducts().then((result) => {
-      if (!cancelled) setProducts(result);
-    });
+    getArchivedProducts().then(
+      (result) => { if (!cancelled) setProducts(result); },
+      () => { if (!cancelled) setProducts("ERROR"); },
+    );
     return () => {
       cancelled = true;
     };
@@ -31,7 +32,7 @@ export const ArchivedProductsDialog = ({ refreshProducts }: ArchivedProductsDial
   const onUnarchive = async (productId: string) => {
     setRestoringProductId(productId);
     try {
-      const result = await unarchiveProduct(productId);
+      const result = await unarchiveProduct(productId).catch(() => "ERROR" as const);
       if (result === "ERROR") {
         toaster.create({
           title: "Couldn't unarchive product. Please try again later.",
@@ -86,19 +87,10 @@ export const ArchivedProductsDialog = ({ refreshProducts }: ArchivedProductsDial
                   <Spinner />
                 </HStack>
               ) : products === "ERROR" ? (
-                <>
-                  <Message type="error">Couldn't load archived products.</Message>
-                  <Button
-                    marginTop="4"
-                    variant="outline"
-                    onClick={() => {
-                      setProducts(null);
-                      setReloadCount((count) => count + 1);
-                    }}
-                  >
-                    Retry
-                  </Button>
-                </>
+                <Message type="error" onRetry={() => {
+                  setProducts(null);
+                  setReloadCount((count) => count + 1);
+                }}>Couldn't load archived products.</Message>
               ) : products.length === 0 ? (
                 <Text>No archived products.</Text>
               ) : (

@@ -154,8 +154,8 @@ export const WorkoutStats = ({ workouts }: WorkoutStatsProps) => {
         ) : (
           <>
             <HStack gap="4" wrap="wrap" fontSize="sm" marginBottom="2">
-              <Text color="#c05621">Solid: workout score</Text>
-              <Text color="#2563eb">Dashed: 5-workout average</Text>
+              <Text color="orange.fg">Solid: workout score</Text>
+              <Text color="blue.fg">Dashed: 5-workout average</Text>
             </HStack>
             <Box overflowX="auto">
               <svg
@@ -177,13 +177,13 @@ export const WorkoutStats = ({ workouts }: WorkoutStatsProps) => {
                   const y = 190 - (value / maximum) * 170;
                   return (
                     <g key={value}>
-                      <line x1="50" y1={y} x2="610" y2={y} stroke="#e2e8f0" />
+                      <line x1="50" y1={y} x2="610" y2={y} stroke="var(--chakra-colors-border)" />
                       <text
                         x="44"
                         y={y + 4}
                         textAnchor="end"
                         fontSize="11"
-                        fill="#4a5568"
+                        fill="var(--chakra-colors-fg-muted)"
                       >
                         {format(value)}
                       </text>
@@ -195,7 +195,7 @@ export const WorkoutStats = ({ workouts }: WorkoutStatsProps) => {
                     .map((point) => `${point.x},${point.y}`)
                     .join(" ")}
                   fill="none"
-                  stroke="#c05621"
+                  stroke="var(--chakra-colors-orange-fg)"
                   strokeWidth="2"
                 />
                 <polyline
@@ -204,13 +204,13 @@ export const WorkoutStats = ({ workouts }: WorkoutStatsProps) => {
                     .map((point) => `${point.x},${point.rollingY}`)
                     .join(" ")}
                   fill="none"
-                  stroke="#2563eb"
+                  stroke="var(--chakra-colors-blue-fg)"
                   strokeWidth="2"
                   strokeDasharray="6 4"
                 />
                 {points.map((point) => (
                   <g key={point.id}>
-                    <circle cx={point.x} cy={point.y} r="3" fill="#c05621">
+                    <circle cx={point.x} cy={point.y} r="3" fill="var(--chakra-colors-orange-fg)">
                       <title>{`${formatDate(point.date)}: ${format(point.score)} score`}</title>
                     </circle>
                     {point.rollingY !== null &&
@@ -219,7 +219,7 @@ export const WorkoutStats = ({ workouts }: WorkoutStatsProps) => {
                           cx={point.x}
                           cy={point.rollingY}
                           r="3"
-                          fill="#2563eb"
+                          fill="var(--chakra-colors-blue-fg)"
                         >
                           <title>{`5-workout average: ${format(point.rollingAverage)}`}</title>
                         </circle>
@@ -231,7 +231,7 @@ export const WorkoutStats = ({ workouts }: WorkoutStatsProps) => {
                   y="218"
                   textAnchor={points.length === 1 ? "middle" : "start"}
                   fontSize="11"
-                  fill="#4a5568"
+                  fill="var(--chakra-colors-fg-muted)"
                 >
                   {formatDate(first.date)}
                 </text>
@@ -241,7 +241,7 @@ export const WorkoutStats = ({ workouts }: WorkoutStatsProps) => {
                     y="218"
                     textAnchor="end"
                     fontSize="11"
-                    fill="#4a5568"
+                    fill="var(--chakra-colors-fg-muted)"
                   >
                     {formatDate(last.date)}
                   </text>

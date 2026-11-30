@@ -98,7 +98,7 @@ export const IngredientCombobox = ({
       </Combobox.Control>
       <Combobox.Positioner>
         <Combobox.Content>
-          <Combobox.Empty>No available ingredients. Type a name to create one.</Combobox.Empty>
+          <Combobox.Empty>No available ingredients.</Combobox.Empty>
           <HStack gap="1" align="stretch">
             <Combobox.List flex="1" minW="0">
               {collection.items.map((item) => (

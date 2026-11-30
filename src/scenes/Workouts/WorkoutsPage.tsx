@@ -1,12 +1,13 @@
-import { Box, Button, Heading, HStack, IconButton, Popover, Table, Text } from "@chakra-ui/react";
+import { Box, Button, HStack, IconButton, Popover, Table, Text } from "@chakra-ui/react";
 import { Fragment, useState } from "react";
 import { LuArrowDown, LuArrowUp, LuArrowUpDown, LuChevronDown, LuChevronRight, LuTrash2 } from "react-icons/lu";
-import { toaster } from "@/components/ui/toaster";
+import { toaster } from "@/components/ui/toaster-store";
 import { WorkoutDialog } from "./WorkoutDialog";
 import { WorkoutStats } from "./WorkoutStats";
 import { deleteTreadmillWorkout } from "./serves";
 import type { TreadmillWorkout } from "./types";
 import { getIntervalAverages, getWorkoutDuration, getWorkoutScore } from "./utils";
+import { PageHeader } from "@/components/PageHeader";
 
 interface WorkoutsPageProps {
   workouts: TreadmillWorkout[];
@@ -87,15 +88,13 @@ export const WorkoutsPage = ({ workouts, refreshWorkouts }: WorkoutsPageProps) =
   };
 
   return (
-    <Box marginInline={{ base: "0", md: "12" }}>
-      <HStack justifyContent="space-between" gap="4" marginBottom="4">
-        <Heading as="h1" fontSize="2xl">
-          Workouts
-        </Heading>
-        <WorkoutDialog refreshWorkouts={refreshWorkouts} />
-      </HStack>
+    <Box>
+      <PageHeader
+        title="Workouts"
+        actions={<WorkoutDialog refreshWorkouts={refreshWorkouts} />}
+      />
       <WorkoutStats workouts={workouts} />
-      <Table.ScrollArea marginTop="8">
+      <Table.ScrollArea marginTop="6" borderWidth="1px" borderRadius="lg" backgroundColor="bg.panel" tabIndex={0} role="region" aria-label="Workout history">
         <Table.Root>
           <Table.Header>
             <Table.Row>
@@ -131,7 +130,7 @@ export const WorkoutsPage = ({ workouts, refreshWorkouts }: WorkoutsPageProps) =
           <Table.Body>
             {workouts.length === 0 ? (
               <Table.Row>
-                <Table.Cell colSpan={7}>No workouts yet.</Table.Cell>
+                <Table.Cell colSpan={7} color="fg.muted">No workouts yet.</Table.Cell>
               </Table.Row>
             ) : (
               sortedWorkouts.map((workout) => {
