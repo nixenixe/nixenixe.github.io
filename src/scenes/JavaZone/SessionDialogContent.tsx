@@ -11,7 +11,7 @@ import { IoIosGlobe } from "react-icons/io";
 export const SessionDialogContent = ({ session }: { session: Session }) => {
     return (
         <VStack align="start" gap="4">
-            <Text fontWeight="bold" color="orange.600">{`${getDay(getSessionStart(session)) ?? ""} ${formatTime(getSessionStart(session)) ?? ""}-${formatTime(getSessionEnd(session)) ?? ""}`}</Text>
+            <Text fontWeight="bold" color="colorPalette.600">{`${getDay(getSessionStart(session)) ?? ""} ${formatTime(getSessionStart(session)) ?? ""}-${formatTime(getSessionEnd(session)) ?? ""}`}</Text>
             <HStack>
                 <Tag.Root variant="solid" padding="2">
                     <Tag.Label>

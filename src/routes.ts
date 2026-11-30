@@ -2,6 +2,11 @@ export const routes = {
   HOME: "/",
   PRODUCTS: "/products",
   WORKOUTS: "/workouts",
+  MEALS: {
+    ROOT: "/meals/*",
+    PLANNER: "/meals/planner",
+    RECIPES: "/meals/recipes",
+  },
   VACATION: "/vacation",
   PROFILE: "/profile",
   EMAIL_CONFIRMATION: "/email-confirmation",

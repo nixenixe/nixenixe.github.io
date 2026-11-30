@@ -104,7 +104,7 @@ export const WorkoutStats = ({ workouts }: WorkoutStatsProps) => {
             key={card.label}
             borderWidth="1px"
             borderRadius="md"
-            borderColor="orange.400"
+            borderColor="colorPalette.400"
             padding="4"
           >
             <Stat.Label>{card.label}</Stat.Label>
@@ -115,7 +115,7 @@ export const WorkoutStats = ({ workouts }: WorkoutStatsProps) => {
         <Stat.Root
           borderWidth="1px"
           borderRadius="md"
-          borderColor="orange.400"
+          borderColor="colorPalette.400"
           padding="4"
         >
           <Stat.Label>Highest workout score</Stat.Label>
@@ -137,7 +137,7 @@ export const WorkoutStats = ({ workouts }: WorkoutStatsProps) => {
       <Box
         borderWidth="1px"
         borderRadius="md"
-        borderColor="orange.400"
+        borderColor="colorPalette.400"
         padding="4"
         maxW="640px"
         w={{ base: "full", xl: "520px", "2xl": "640px" }}

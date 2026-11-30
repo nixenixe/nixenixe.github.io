@@ -13,7 +13,8 @@ const menuItems = [
   { label: "Vacation", path: routes.VACATION },
   { label: "JavaZone", path: routes.JAVAZONE.PROGRAM, public: true },
   { label: "Products", path: routes.PRODUCTS },
-  { label: "Workouts", path: routes.WORKOUTS }
+  { label: "Workouts", path: routes.WORKOUTS },
+  { label: "Meals", path: routes.MEALS.PLANNER }
 ];
 
 export const MenuItems = ({ isMobile = false, isLoggedIn, toggleMobileMenu }: MenuItemsProps) => {

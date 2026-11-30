@@ -20,7 +20,7 @@ export const Menu = ({ isLoggedIn }: MenuProps) => {
       py={3}
       w="100%"
       mx="auto"
-      bg="orange.emphasized"
+      bg="colorPalette.emphasized"
       minHeight="64px"
     >
       <HomeLogoLink />

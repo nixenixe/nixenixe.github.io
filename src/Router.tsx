@@ -13,6 +13,7 @@ import { ResetPasswordPage } from "./scenes/ResetPassword/ResetPasswordPage";
 import { JavaZone } from "./scenes/JavaZone";
 import { Products } from "./scenes/Products";
 import { Workouts } from "./scenes/Workouts";
+import { Meals } from "./scenes/Meals";
 
 export const Router = () => {
   return (
@@ -65,6 +66,15 @@ export const Router = () => {
         element={
           <PrivateRoute>
             <Workouts />
+          </PrivateRoute>
+        }
+      />
+
+      <Route
+        path={routes.MEALS.ROOT}
+        element={
+          <PrivateRoute>
+            <Meals />
           </PrivateRoute>
         }
       />

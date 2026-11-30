@@ -139,7 +139,7 @@ export const TodoTopBar = ({
 
   return (
     <Box
-      borderColor="orange.focusRing"
+      borderColor="colorPalette.focusRing"
       borderWidth="1px"
       borderRadius="md"
       padding="4"
@@ -165,7 +165,7 @@ export const TodoTopBar = ({
               <Editable.Preview>{`${savedEndTime}:00`}</Editable.Preview>
               <Editable.Input maxW="60px" type="number" />
             </Editable.Root>
-            {saveEndTimeLoading && <Spinner size="xs" color="orange.500" />}
+            {saveEndTimeLoading && <Spinner size="xs" color="colorPalette.500" />}
           </HStack>,
         )}
       </HStack>

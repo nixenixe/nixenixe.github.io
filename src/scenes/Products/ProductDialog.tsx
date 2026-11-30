@@ -8,7 +8,7 @@ import {
   Input,
   Popover,
   Portal,
-  SegmentGroup,
+  RadioCard,
   Separator,
   VStack,
 } from "@chakra-ui/react";
@@ -169,7 +169,7 @@ export const ProductDialog = ({ product, refreshProducts }: ProductDialogProps) 
                           "Category is required",
                       }}
                       render={({ field }) => (
-                        <SegmentGroup.Root
+                        <RadioCard.Root
                           name={field.name}
                           value={field.value ?? null}
                           onValueChange={({ value }) => field.onChange(value)}
@@ -177,17 +177,23 @@ export const ProductDialog = ({ product, refreshProducts }: ProductDialogProps) 
                           ref={field.ref}
                           tabIndex={-1}
                           aria-label="Category"
-                          flexWrap="wrap"
+                          width="full"
+                          display="grid"
+                          gridTemplateColumns={{ base: "repeat(2, 1fr)", sm: "repeat(3, 1fr)" }}
+                          gap="2"
                           disabled={isBusy}
+                          size="sm"
                         >
-                          <SegmentGroup.Indicator />
-                          <SegmentGroup.Items
-                            items={Object.entries(categoryLabels).map(([value, label]) => ({
-                              value,
-                              label,
-                            }))}
-                          />
-                        </SegmentGroup.Root>
+                          {Object.entries(categoryLabels).map(([value, label]) => (
+                            <RadioCard.Item key={value} value={value}>
+                              <RadioCard.ItemHiddenInput />
+                              <RadioCard.ItemControl>
+                                <RadioCard.ItemText>{label}</RadioCard.ItemText>
+                                <RadioCard.ItemIndicator />
+                              </RadioCard.ItemControl>
+                            </RadioCard.Item>
+                          ))}
+                        </RadioCard.Root>
                       )}
                     />
                     <Field.ErrorText>

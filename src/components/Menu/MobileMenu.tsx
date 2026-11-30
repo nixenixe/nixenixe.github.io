@@ -27,7 +27,7 @@ export const MobileMenu = ({ isLoggedIn }: MobileMenuProps) => {
       <Portal>
         <Drawer.Backdrop backgroundColor="transparent" />
         <Drawer.Positioner marginTop="54px">
-          <Drawer.Content bg="orange.emphasized" shadow="none">
+          <Drawer.Content bg="colorPalette.emphasized" shadow="none">
             <Drawer.Body>
               <MenuItems isMobile isLoggedIn={isLoggedIn} toggleMobileMenu={onToggle} />
             </Drawer.Body>

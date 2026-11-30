@@ -6,16 +6,19 @@ import {
   Heading,
   HStack,
   Icon,
+  IconButton,
   Input,
   InputGroup,
   Popover,
   Portal,
+  SegmentGroup,
   Separator,
   SimpleGrid,
   Text,
   VStack,
 } from "@chakra-ui/react";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { UserContext } from "@/types";
 import type { IconType } from "react-icons";
 import { GiComb, GiLipstick, GiPerfumeBottle } from "react-icons/gi";
 import {
@@ -30,18 +33,19 @@ import {
   LuPackage,
   LuPackageOpen,
   LuSearch,
+  LuUpload,
 } from "react-icons/lu";
 import { categoryLabels, type Category, type ProductWithUsage } from "./types";
 import { ProductDialog } from "./ProductDialog";
 import { ProductUsageDialog } from "./ProductUsageDialog";
 import { AdjustProductStockPopover } from "./AdjustProductStockPopover";
 import { ArchivedProductsDialog } from "./ArchivedProductsDialog";
-import { openNewPackage } from "./server";
+import { exportProductsToTodoist, openNewPackage } from "./server";
 import { toaster } from "@/components/ui/toaster";
 import { ProductUsageStats } from "./ProductUsageStats";
 import { getEstimatedNextOpeningDate, getNextOpeningBadgeColor } from "./utils";
 
-type SortKey = "name" | "category" | "stock" | "nextOpening";
+type SortKey = "name" | "stock" | "nextOpening";
 
 const categoryIcons: Record<Category, IconType> = {
   HAIR: GiComb,
@@ -54,7 +58,6 @@ const categoryIcons: Record<Category, IconType> = {
 
 const sortOptions: { key: SortKey; label: string }[] = [
   { key: "name", label: "Name" },
-  { key: "category", label: "Category" },
   { key: "stock", label: "Stock" },
   { key: "nextOpening", label: "Next opening" },
 ];
@@ -68,6 +71,10 @@ export const ProductsPage = ({
   products,
   refreshProducts,
 }: ProductsPageProps) => {
+  const userContext = useContext(UserContext);
+  const user = userContext?.user;
+  const allowedUserId = import.meta.env.VITE_TODOIST_ALLOWED_USER_ID;
+  const canExport = !!allowedUserId && !!user && user !== "ERROR" && user.id === allowedUserId;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 60_000);
@@ -75,6 +82,8 @@ export const ProductsPage = ({
   }, []);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
+  const [isExporting, setIsExporting] = useState(false);
   const [openingProductId, setOpeningProductId] = useState<string | null>(null);
   const [confirmingProductId, setConfirmingProductId] = useState<string | null>(
     null,
@@ -82,7 +91,59 @@ export const ProductsPage = ({
   const [sortBy, setSortBy] = useState<{
     by: SortKey;
     direction: "asc" | "desc";
-  }>({ by: "category", direction: "asc" });
+  }>({ by: "name", direction: "asc" });
+
+  const onExportToTodoist = async () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const lastDay = new Date(today);
+    lastDay.setDate(today.getDate() + 14);
+    lastDay.setHours(23, 59, 59, 999);
+
+    const productIds = products
+      .filter((product) => {
+        if (product.stock !== 0) return false;
+        const nextOpening = getEstimatedNextOpeningDate(product.product_usage);
+        return nextOpening !== null && nextOpening !== "ERROR" &&
+          nextOpening >= today && nextOpening <= lastDay;
+      })
+      .map((product) => product.id);
+
+    if (productIds.length === 0) {
+      toaster.create({
+        title: "No products to export.",
+        description: "Products must be out of stock with an estimated opening in the next 14 days.",
+        type: "info",
+      });
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      const result = await exportProductsToTodoist(productIds);
+      if (result === "ERROR") {
+        toaster.create({
+          title: "Couldn't export products to Todoist. Please try again later.",
+          type: "error",
+        });
+        return;
+      }
+
+      const hasFailures = !result.success || result.failed.length > 0;
+      toaster.create({
+        title: hasFailures ? "Todoist export encountered errors." : "Todoist export complete.",
+        description: [
+          `${result.created} created, ${result.skipped} skipped.`,
+          result.failed.length > 0
+            ? `Failed: ${result.failed.map((product) => product.name).join(", ")}.`
+            : "",
+        ].filter(Boolean).join(" "),
+        type: hasFailures ? "error" : "success",
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const onOpenNewPackage = async (productId: string) => {
     setOpeningProductId(productId);
@@ -108,6 +169,7 @@ export const ProductsPage = ({
   };
 
   const filteredProducts = products.filter((product) =>
+    (selectedCategory === "ALL" || product.category === selectedCategory) &&
     product.name.toLowerCase().includes(searchQuery.trim().toLowerCase()),
   );
   const nextOpeningDates = new Map<string, number | null>();
@@ -137,12 +199,7 @@ export const ProductsPage = ({
       comparison =
         sortBy.by === "stock"
           ? a.stock - b.stock
-          : sortBy.by === "category"
-            ? categoryLabels[a.category].localeCompare(
-                categoryLabels[b.category],
-                "nb",
-              )
-            : nameComparison;
+          : nameComparison;
     }
 
     return comparison
@@ -177,6 +234,18 @@ export const ProductsPage = ({
             />
           </InputGroup>
           <ArchivedProductsDialog refreshProducts={refreshProducts} />
+          {canExport && (
+          <IconButton
+            aria-label="Export out-of-stock products needed in the next 14 days to Todoist"
+            title="Export out-of-stock products needed in the next 14 days to Todoist"
+            variant="outline"
+            loading={isExporting}
+            disabled={isExporting}
+            onClick={onExportToTodoist}
+          >
+            <LuUpload aria-hidden="true" />
+          </IconButton>
+          )}
           <ProductDialog refreshProducts={refreshProducts} />
         </HStack>
       </HStack>
@@ -184,6 +253,26 @@ export const ProductsPage = ({
         <Text>No products yet.</Text>
       ) : (
         <>
+          <SegmentGroup.Root
+            aria-label="Filter products by category"
+            value={selectedCategory}
+            onValueChange={({ value }) => {
+              if (value !== null) setSelectedCategory(value);
+            }}
+            flexWrap="wrap"
+            marginBottom="4"
+          >
+            <SegmentGroup.Indicator />
+            <SegmentGroup.Items
+              items={[
+                { value: "ALL", label: "All" },
+                ...Object.entries(categoryLabels).map(([value, label]) => ({
+                  value,
+                  label,
+                })),
+              ]}
+            />
+          </SegmentGroup.Root>
           <HStack gap="2" wrap="wrap" marginBottom="6">
             <Text fontSize="sm">Sort by:</Text>
             {sortOptions.map(({ key, label }) => (
@@ -219,7 +308,7 @@ export const ProductsPage = ({
             ))}
           </HStack>
           {sortedProducts.length === 0 && (
-            <Text role="status">No products match your search.</Text>
+            <Text role="status">No products match your search and category filters.</Text>
           )}
           <SimpleGrid columns={{ base: 1 }} gap="6" w="full" role="list">
             {sortedProducts.map((product) => (
@@ -251,7 +340,7 @@ export const ProductsPage = ({
                     borderRadius="sm"
                     _focusVisible={{
                       outline: "2px solid",
-                      outlineColor: "orange.400",
+                      outlineColor: "colorPalette.400",
                       outlineOffset: "4px",
                     }}
                     _disabled={{ cursor: "not-allowed", opacity: 0.6 }}
@@ -270,7 +359,7 @@ export const ProductsPage = ({
                         flexShrink="0"
                         alignSelf="center"
                         aria-hidden="true"
-                        color="orange.500"
+                        color="colorPalette.500"
                       />
                       <VStack
                         as="span"

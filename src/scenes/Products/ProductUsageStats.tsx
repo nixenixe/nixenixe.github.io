@@ -27,7 +27,7 @@ export const ProductUsageStats = ({ usage }: ProductUsageStatsProps) => {
 
   return (
     <SimpleGrid columns={{ base: 1, md: 3 }} gap="3" marginTop="4">
-      <Stat.Root borderWidth="1px" borderRadius="md" padding="4" borderColor="orange.400">
+      <Stat.Root borderWidth="1px" borderRadius="md" padding="4" borderColor="colorPalette.400">
         <Stat.Label>
           <HStack gap="2">
             <LuTrendingUp aria-hidden="true" />
@@ -49,7 +49,7 @@ export const ProductUsageStats = ({ usage }: ProductUsageStatsProps) => {
               : "Estimated average annual usage"}
         </Stat.HelpText>
       </Stat.Root>
-      <Stat.Root borderWidth="1px" borderRadius="md" padding="4" borderColor="orange.400">
+      <Stat.Root borderWidth="1px" borderRadius="md" padding="4" borderColor="colorPalette.400">
         <Stat.Label>
           <HStack gap="2">
             <LuTimer aria-hidden="true" />
@@ -76,21 +76,7 @@ export const ProductUsageStats = ({ usage }: ProductUsageStatsProps) => {
               : `About ${(durationDays / (365 / 12)).toFixed(1)} months per unit`}
         </Stat.HelpText>
       </Stat.Root>
-      <Stat.Root borderWidth="1px" borderRadius="md" padding="4" borderColor="orange.400" position="relative">
-        {isOpeningSoon && (
-          <Box
-            as="span"
-            role="img"
-            aria-label="Estimated opening within the next 7 days"
-            title="Estimated opening within the next 7 days"
-            position="absolute"
-            top="2"
-            right="2"
-            boxSize="2"
-            borderRadius="full"
-            bg="orange.400"
-          />
-        )}
+      <Stat.Root borderWidth="1px" borderRadius="md" padding="4" borderColor="colorPalette.400">
         <Stat.Label>
           <HStack gap="2">
             <LuCalendarClock aria-hidden="true" />
@@ -103,13 +89,29 @@ export const ProductUsageStats = ({ usage }: ProductUsageStatsProps) => {
           ) : nextOpening === null ? (
             "Not enough history"
           ) : (
-            <time dateTime={nextOpening.toISOString()}>
-              {nextOpening.toLocaleDateString(undefined, {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              })}
-            </time>
+            <HStack as="span" gap="2" align="center">
+              {isOpeningSoon && (
+                <Box
+                  as="span"
+                  role="img"
+                  aria-label="Estimated opening within the next 7 days"
+                  title="Estimated opening within the next 7 days"
+                  boxSize="3"
+                  flexShrink="0"
+                  borderRadius="full"
+                  bg="orange.400"
+                  animation="pulse"
+                  _motionReduce={{ animation: "none" }}
+                />
+              )}
+              <time dateTime={nextOpening.toISOString()}>
+                {nextOpening.toLocaleDateString(undefined, {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                })}
+              </time>
+            </HStack>
           )}
         </Stat.ValueText>
         <Stat.HelpText color={nextOpening === "ERROR" ? "fg.error" : "fg.muted"}>

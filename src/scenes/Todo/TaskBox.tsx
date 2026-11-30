@@ -50,11 +50,11 @@ export const TaskBox = ({ task, refreshTasks }: TaskBoxProps) => {
 
   return (
     <Box
-      borderColor="orange.border"
+      borderColor="colorPalette.border"
       borderWidth="1px"
       borderRadius="md"
       padding="4"
-      backgroundColor={task.completed ? "orange.subtle" : "transparent"}
+      backgroundColor={task.completed ? "colorPalette.subtle" : "transparent"}
       position="relative"
     >
       <HStack w="full">

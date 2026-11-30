@@ -1,0 +1,26 @@
+import { Box, Tabs } from "@chakra-ui/react";
+import { useMatch, useNavigate } from "react-router-dom";
+import { routes } from "@/routes";
+import { MealsRouter } from "./MealsRouter";
+
+export const MealsPage = () => {
+  const navigate = useNavigate();
+  const recipesMatch = useMatch(routes.MEALS.RECIPES);
+
+  return (
+    <Box marginInline={{ base: "0", md: "12" }}>
+      <Tabs.Root
+        value={recipesMatch ? "recipes" : "planner"}
+        onValueChange={({ value }) =>
+          navigate(value === "recipes" ? routes.MEALS.RECIPES : routes.MEALS.PLANNER)
+        }
+      >
+        <Tabs.List marginBottom="4">
+          <Tabs.Trigger value="planner">Meal planner</Tabs.Trigger>
+          <Tabs.Trigger value="recipes">Recipes</Tabs.Trigger>
+        </Tabs.List>
+        <MealsRouter />
+      </Tabs.Root>
+    </Box>
+  );
+};

@@ -7,10 +7,10 @@ import { Provider } from "@/components/ui/provider";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Provider>
-      <HashRouter>
+    <HashRouter>
+      <Provider>
         <App />
-      </HashRouter>
-    </Provider>
+      </Provider>
+    </HashRouter>
   </StrictMode>,
 );
