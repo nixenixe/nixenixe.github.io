@@ -4,7 +4,7 @@ import { isAllowedUser } from "@/access";
 import { Box, Button, Heading, HStack, IconButton, Spinner, Text, VStack } from "@chakra-ui/react";
 import { useContext, useEffect, useState } from "react";
 import { LuRefreshCw, LuShoppingBasket, LuTrash2, LuUpload } from "react-icons/lu";
-import { deleteShoppingListItem, exportShoppingListToTodoist, getShoppingList, syncShoppingList } from "./server";
+import { deleteShoppingListItem, exportShoppingListToTodoist, getShoppingList, resetShoppingList } from "./server";
 import type { ShoppingListWithItems } from "./types";
 import { WeeklyEssentialsDialog } from "./WeeklyEssentialsDialog";
 
@@ -54,7 +54,7 @@ export const ShoppingListPanel = ({ weekStart, refreshKey }: ShoppingListPanelPr
   const onSync = async () => {
     setSyncing(true);
     try {
-      const result = await syncShoppingList(weekStart).catch(() => "ERROR" as const);
+      const result = await resetShoppingList(weekStart).catch(() => "ERROR" as const);
       if (result === "ERROR") {
         toaster.create({ title: "Couldn't update shopping list. Please try again later.", type: "error" });
         return;

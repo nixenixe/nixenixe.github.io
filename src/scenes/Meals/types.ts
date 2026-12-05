@@ -169,6 +169,8 @@ export type ShoppingListItem = {
 
   todoist_task_id: string | null;
   todoist_exported_at: string | null;
+
+  essential_quantity: number | null;
 };
 
 export type TodoistExportResult = {

@@ -442,36 +442,33 @@ export async function deleteShoppingList(id: string): Promise<FetchResult> {
   return "SUCCESS";
 }
 
-export async function syncShoppingList(
+export async function resetShoppingList(
   weekStart: string,
-): Promise<FetchResult> {
-  const { error } = await supabase.rpc(
-    "sync_shopping_list",
+) {
+  const { data, error } = await supabase.rpc(
+    "reset_shopping_list",
     {
       p_week_start: weekStart,
     },
   );
 
-  if (error) {
-    return "ERROR";
-  }
+  if (error) throw error;
 
-  return "SUCCESS";
+  return data as string;
 }
 
 export async function getOrCreateShoppingList(
   weekStart: string,
-): Promise<FetchResultWithData<ShoppingListWithItems | null>> {
-  const existingList = await getShoppingList(weekStart);
+) {
+  const existingList = await getShoppingList(
+    weekStart,
+  );
 
-  if (existingList !== null) {
+  if (existingList) {
     return existingList;
   }
 
-  const result = await syncShoppingList(weekStart);
-  if (result === "ERROR") {
-    return "ERROR";
-  }
+  await resetShoppingList(weekStart);
 
   return getShoppingList(weekStart);
 }

@@ -9,7 +9,6 @@ import { JavaZonePage } from './JavaZonePage';
 export const JavaZone = () => {
   const [sessions, setSessions] = useState<FetchResultWithData<Session[]> | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
-
   useEffect(() => {
     let active = true;
     fetchProgram().then(
