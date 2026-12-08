@@ -108,8 +108,8 @@ test("widgets show returned summaries, details, zero quantities, and missing est
   dashboard.products = {
     threshold_days: 10, count: 2,
     running_low: [
-      { id: "soap", name: "Soap", category: "Bathroom", stock: 0, days_until_next_opening: 0, average_lifetime: 20 },
-      { id: "shampoo", name: "Shampoo", category: "Bathroom", stock: 1, days_until_next_opening: 5, average_lifetime: null },
+      { id: "soap", name: "Soap", brand: null, category: "Bathroom", stock: 0, days_until_next_opening: 0, average_lifetime: 20 },
+      { id: "shampoo", name: "Shampoo", brand: null, category: "Bathroom", stock: 1, days_until_next_opening: 5, average_lifetime: null },
     ],
   };
   dashboard.workouts = { count: 3, total_minutes: 90, distance_km: 7.5, elevation_m: 120 };
@@ -135,7 +135,7 @@ test("overdue product openings display the elapsed days rather than a negative c
   const dashboard = emptyDashboard();
   dashboard.products.count = 1;
   dashboard.products.running_low = [{
-    id: "soap", name: "Soap", category: "Bathroom", stock: 1,
+    id: "soap", name: "Soap", brand: null, category: "Bathroom", stock: 1,
     days_until_next_opening: -3, average_lifetime: null,
   }];
   const { text } = render(dashboard, true);
@@ -221,6 +221,7 @@ function mountPage(responses: Array<Promise<Dashboard | "ERROR">>, allowedUser =
   let calls = 0;
   const Spinner = () => null;
   const Message = () => null;
+  const UnderConstruction = "section";
   const { DashboardPage: Page } = load<{ DashboardPage: typeof DashboardPage }>("./DashboardPage.tsx", {
     react: {
       useContext: () => ({ user: { id: "user" } }),
@@ -239,6 +240,8 @@ function mountPage(responses: Array<Promise<Dashboard | "ERROR">>, allowedUser =
       },
     },
     "react/jsx-runtime": jsxRuntime,
+    "@chakra-ui/react": { Heading: "h1" },
+    "@/components/NarrowCenteredPage": { NarrowCenteredPage: UnderConstruction },
     "@/components/FullPageSpinner": { FullPageSpinner: Spinner },
     "@/components/Message": { Message },
     "@/access": { isAllowedUser: () => allowedUser },
@@ -254,7 +257,7 @@ function mountPage(responses: Array<Promise<Dashboard | "ERROR">>, allowedUser =
   });
 
   return {
-    Spinner, Message,
+    Spinner, Message, UnderConstruction,
     calls: () => calls,
     setAllowedUser: (allowed: boolean) => { allowedUser = allowed; },
     unmount: () => cleanup?.(),
@@ -267,11 +270,11 @@ function mountPage(responses: Array<Promise<Dashboard | "ERROR">>, allowedUser =
 
 test("non-allowed users see under construction without requesting dashboard data", async () => {
   const page = mountPage([], false);
-  const message = page.render();
-  assert.equal(message.type, page.Message);
-  assert.ok(isValidElement<{ type: string; children: string }>(message));
-  assert.equal(message.props.type, "info");
-  assert.equal(message.props.children, "under construction");
+  const construction = page.render();
+  assert.equal(construction.type, page.UnderConstruction);
+  const html = renderToStaticMarkup(construction);
+  assert.ok(html.includes('alt="Under Construction"'));
+  assert.ok(html.includes("<h1>"));
   await Promise.resolve();
   assert.equal(page.calls(), 0);
 });
@@ -282,11 +285,11 @@ test("losing access hides widgets and ignores an in-flight dashboard response", 
   const page = mountPage([pending]);
   assert.equal(page.render().type, page.Spinner);
   page.setAllowedUser(false);
-  assert.equal(page.render().type, page.Message);
+  assert.equal(page.render().type, page.UnderConstruction);
   assert.ok(finish);
   finish(emptyDashboard());
   await Promise.resolve();
-  assert.equal(page.render().type, page.Message);
+  assert.equal(page.render().type, page.UnderConstruction);
   assert.equal(page.calls(), 1);
 });
 
