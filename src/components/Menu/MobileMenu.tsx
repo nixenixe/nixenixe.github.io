@@ -13,7 +13,7 @@ export const MobileMenu = ({ showPrivateItems }: MobileMenuProps) => {
   return (
     <Drawer.Root open={open} onOpenChange={({ open }) => setOpen(open)} size="xs" placement="end">
       <Drawer.Trigger asChild>
-        <IconButton type="button" variant="ghost" aria-label="Open navigation menu">
+        <IconButton type="button" variant="ghost" aria-label="Open navigation menu" borderRadius="full">
           <IoMenu aria-hidden="true" />
         </IconButton>
       </Drawer.Trigger>

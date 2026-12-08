@@ -1,5 +1,6 @@
 export const routes = {
   HOME: "/",
+  TODO: "/todo",
   PRODUCTS: "/products",
   WORKOUTS: "/workouts",
   MEALS: {
@@ -7,7 +8,6 @@ export const routes = {
     PLANNER: "/meals/planner",
     RECIPES: "/meals/recipes",
   },
-  VACATION: "/vacation",
   PROFILE: "/profile",
   EMAIL_CONFIRMATION: "/email-confirmation",
   LOGIN: "/login",

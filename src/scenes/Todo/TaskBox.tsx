@@ -75,6 +75,7 @@ export const TaskBox = ({ task, refreshTasks }: TaskBoxProps) => {
     >
       <HStack w="full">
         <Checkbox.Root
+          flexShrink="0"
           checked={task.completed}
           disabled={busy}
           aria-label={`Mark ${task.title} as ${task.completed ? "incomplete" : "complete"}`}
@@ -105,6 +106,9 @@ export const TaskBox = ({ task, refreshTasks }: TaskBoxProps) => {
             <Editable.Input minW="0" aria-label="Task name" />
           </Editable.Root>
           <Editable.Root
+            width="4.5rem"
+            minW="0"
+            flexShrink="0"
             value={newDuration}
             disabled={busy}
             onValueChange={(e) => setNewDuration(e.value)}
@@ -113,8 +117,14 @@ export const TaskBox = ({ task, refreshTasks }: TaskBoxProps) => {
             }
             justifyContent="end"
           >
-            <Editable.Preview />
-            <Editable.Input type="number" min={0} step={1} aria-label="Duration in minutes" />
+            <Editable.Preview
+              maxW="full"
+              whiteSpace="nowrap"
+              overflow="hidden"
+              textOverflow="ellipsis"
+              title={`${newDuration} minutes`}
+            />
+            <Editable.Input minW="0" type="number" min={0} step={1} aria-label="Duration in minutes" />
           </Editable.Root>
         </HStack>
         {updateLoading && <Spinner size="sm" role="status" aria-label="Saving task" flexShrink="0" />}
@@ -126,6 +136,7 @@ export const TaskBox = ({ task, refreshTasks }: TaskBoxProps) => {
           loading={deleteLoading}
           disabled={busy}
           size="sm"
+          flexShrink="0"
         >
           <MdDelete aria-hidden="true" />
         </IconButton>

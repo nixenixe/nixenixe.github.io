@@ -2,6 +2,15 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## App navigation
+
+- `/` opens the Dashboard, also accessible by clicking the logo.
+- The Dashboard summarizes tasks, meals, shopping, products running low, and workouts from `get_dashboard`.
+- Dashboard widgets start collapsed and expand independently by clicking their headers. Product-style cards match the tallest widget in their row, with each row adapting to its content.
+- Widget headers show a small title above their main summary, with an icon spanning both lines. Meals shows today's meal names; expand for full details.
+- `/todo` opens To-do.
+- Dashboard data and To-do require the user configured by `VITE_TODOIST_ALLOWED_USER_ID`. Other visitors see "under construction" on the Dashboard, without a dashboard data request.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)

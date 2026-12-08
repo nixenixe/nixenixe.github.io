@@ -10,7 +10,7 @@ const Profile = lazy(() => import("./scenes/Profile").then(({ Profile }) => ({ d
 const EmailConfirmationPage = lazy(() => import("./scenes/EmailConfirmation/EmailConfirmationPage").then(({ EmailConfirmationPage }) => ({ default: EmailConfirmationPage })));
 const SignupPage = lazy(() => import("./scenes/Signup/Signup").then(({ SignupPage }) => ({ default: SignupPage })));
 const Todo = lazy(() => import("./scenes/Todo").then(({ Todo }) => ({ default: Todo })));
-const VacationPage = lazy(() => import("./scenes/Vacation/VacationPage").then(({ VacationPage }) => ({ default: VacationPage })));
+const DashboardPage = lazy(() => import("./scenes/Dashboard/DashboardPage").then(({ DashboardPage }) => ({ default: DashboardPage })));
 const LoginPage = lazy(() => import("./scenes/Login/LoginPage").then(({ LoginPage }) => ({ default: LoginPage })));
 const SignupSuccess = lazy(() => import("./scenes/Signup/SignupSuccess").then(({ SignupSuccess }) => ({ default: SignupSuccess })));
 const ForgotPasswordPage = lazy(() => import("./scenes/ResetPassword/ForgotPasswordPage").then(({ ForgotPasswordPage }) => ({ default: ForgotPasswordPage })));
@@ -37,8 +37,9 @@ export const Router = () => {
           path={routes.EMAIL_CONFIRMATION}
           element={<EmailConfirmationPage />}
         />
+        <Route path={routes.HOME} element={<DashboardPage />} />
         <Route
-          path={routes.HOME}
+          path={routes.TODO}
           element={
             <PrivateRoute allowedUserOnly>
               <Todo />
@@ -50,14 +51,6 @@ export const Router = () => {
           element={
             <PrivateRoute>
               <Profile />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path={routes.VACATION}
-          element={
-            <PrivateRoute allowedUserOnly>
-              <VacationPage />
             </PrivateRoute>
           }
         />

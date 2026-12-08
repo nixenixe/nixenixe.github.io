@@ -1,11 +1,12 @@
 import { type ProfileInfo } from "@/types";
 import type { UserInfo } from "@/User.context";
-import { Box, Separator, Stack, Text } from "@chakra-ui/react";
+import { Box, HStack, Separator, Stack, Text } from "@chakra-ui/react";
 import { NameForm } from "./NameForm";
 import { ChangePassword } from "./ChangePassword";
 import { ChangeEmail } from "./ChangeEmail";
 import { PageHeader } from "@/components/PageHeader";
 import { LogoutButton } from "@/components/LogoutButton";
+import { ThemeToggle } from "@/components/Menu/ThemeToggle";
 
 interface ProfilePageProps {
   user: UserInfo;
@@ -32,6 +33,11 @@ export const ProfilePage = ({
         <NameForm profile={profile} getProfileInfo={getProfileInfo} />
         <Separator marginY={4} />
         <ChangePassword />
+        <Separator marginY={4} />
+        <HStack justify="space-between">
+          <Text>Dark theme</Text>
+          <ThemeToggle />
+        </HStack>
         <Separator marginY={4} />
         <LogoutButton variant="subtle" alignSelf="start" />
       </Stack>
