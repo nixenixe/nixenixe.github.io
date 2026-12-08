@@ -241,6 +241,7 @@ export const ProductUsageDialog = ({ product, refreshProducts }: ProductUsageDia
                                     </Popover.Title>
                                     <DatePicker.Root
                                       inline
+                                      startOfWeek={1}
                                       value={selectedDate ? [selectedDate] : []}
                                       min={field === "finished_at"
                                         ? parseDate(moment(usage.opened_at).format("YYYY-MM-DD"))

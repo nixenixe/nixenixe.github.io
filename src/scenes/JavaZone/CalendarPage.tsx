@@ -96,6 +96,7 @@ export const CalendarPage = ({ sessions }: CalendarPageProps) => {
           hour12: false,
         }}
         locale="nb"
+        firstDay={1}
         slotMinTime="08:00:00"
         events={parseEvents(filteredSessions())}
         eventClick={(info) => {
