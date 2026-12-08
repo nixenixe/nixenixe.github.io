@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { matchPath } from "react-router-dom";
 import { loadNavigation } from "./navigation.test-support.ts";
 import { routes } from "./routes.ts";
 
@@ -13,14 +14,22 @@ test("scene access and menu visibility respect the configured disabled and allow
   for (const user of [null, undefined, "ERROR", otherUser] as const) {
     assert.equal(canAccessScene(sceneConfig.javaZone, user), false);
     assert.equal(canAccessScene(sceneConfig.todo, user), false);
-    assert.deepEqual(Array.from(getVisibleMenuItems(user), ({ label }) => label), []);
+    assert.deepEqual(Array.from(getVisibleMenuItems(user), ({ label }) => label), ["Home"]);
   }
   assert.equal(canAccessScene(sceneConfig.profile, otherUser), true);
   assert.equal(canAccessScene(sceneConfig.profile, null), false);
   assert.deepEqual(
     Array.from(getVisibleMenuItems(owner), ({ label }) => label),
-    ["To-do", "Products", "Workouts", "Meals"],
+    ["Home", "To-do", "Products", "Workouts", "Meals"],
   );
+});
+
+test("Home links to the dashboard and is only active at the root", () => {
+  const { getVisibleMenuItems } = loadNavigation("owner");
+  const home = getVisibleMenuItems(null)[0];
+  assert.equal(home.path, routes.HOME);
+  assert.ok(matchPath(home.match, routes.HOME));
+  assert.equal(matchPath(home.match, routes.PRODUCTS), null);
 });
 
 test("disabled scenes deny everyone and disappear from navigation, including public scenes", () => {
@@ -67,6 +76,6 @@ test("missing configuration keeps public scenes available but never grants allow
     assert.equal(canAccessScene(sceneConfig.todo, owner), false);
     assert.equal(canAccessScene(sceneConfig.profile, otherUser), true);
     assert.equal(canAccessScene(sceneConfig.login, null), true);
-    assert.deepEqual(Array.from(getVisibleMenuItems(owner), ({ label }) => label), []);
+    assert.deepEqual(Array.from(getVisibleMenuItems(owner), ({ label }) => label), ["Home"]);
   }
 });

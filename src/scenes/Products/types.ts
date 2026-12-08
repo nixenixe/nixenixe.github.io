@@ -16,6 +16,7 @@ export type Product = {
   updated_at: string;
   todoist_task_id: string | null;
   todoist_exported_at: string | null;
+  brand: string | null;
 };
 
 export type ProductWithUsage = Product & {

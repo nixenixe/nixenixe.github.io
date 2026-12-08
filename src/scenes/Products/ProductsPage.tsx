@@ -47,7 +47,7 @@ import { ProductUsageStats } from "./ProductUsageStats";
 import { getEstimatedNextOpeningDate, getNextOpeningBadgeColor } from "./utils";
 import { PageHeader } from "@/components/PageHeader";
 
-type SortKey = "name" | "stock" | "nextOpening";
+type SortKey = "name" | "brand" | "stock" | "nextOpening";
 
 const categoryIcons: Record<Category, IconType> = {
   HAIR: GiComb,
@@ -60,6 +60,7 @@ const categoryIcons: Record<Category, IconType> = {
 
 const sortOptions: { key: SortKey; label: string }[] = [
   { key: "name", label: "Name" },
+  { key: "brand", label: "Brand" },
   { key: "stock", label: "Stock" },
   { key: "nextOpening", label: "Next opening" },
 ];
@@ -169,9 +170,11 @@ export const ProductsPage = ({
     }
   };
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredProducts = products.filter((product) =>
     (selectedCategory === "ALL" || product.category === selectedCategory) &&
-    product.name.toLowerCase().includes(searchQuery.trim().toLowerCase()),
+    (product.name.toLowerCase().includes(normalizedQuery) ||
+      product.brand?.toLowerCase().includes(normalizedQuery)),
   );
   const nextOpeningDates = new Map<string, number | null>();
   if (sortBy.by === "nextOpening") {
@@ -196,6 +199,13 @@ export const ProductsPage = ({
       if (aDate == null) return 1;
       if (bDate == null) return -1;
       comparison = aDate - bDate;
+    } else if (sortBy.by === "brand") {
+      if (!a.brand && !b.brand) return nameComparison;
+      if (!a.brand) return 1;
+      if (!b.brand) return -1;
+      comparison = a.brand.localeCompare(b.brand, "nb", {
+        sensitivity: "base",
+      });
     } else {
       comparison =
         sortBy.by === "stock"
@@ -382,15 +392,32 @@ export const ProductsPage = ({
                         >
                           {categoryLabels[product.category]}
                         </Text>
-                        <Heading
-                          as="span"
-                          role="heading"
-                          aria-level={2}
-                          size="lg"
-                          overflowWrap="anywhere"
-                        >
-                          {product.name}
-                        </Heading>
+                        <HStack as="span" align="baseline" gap="2" minW="0" w="full">
+                          <Heading
+                            as="span"
+                            role="heading"
+                            aria-level={2}
+                            size="lg"
+                            minW="0"
+                            overflowWrap="anywhere"
+                          >
+                            {product.name}
+                          </Heading>
+                          {product.brand && (
+                            <Text
+                              as="span"
+                              color="fg.muted"
+                              fontSize="sm"
+                              flexShrink="0"
+                              maxW="40%"
+                              truncate
+                              title={product.brand}
+                            >
+                              {`•  `}
+                              {product.brand}
+                            </Text>
+                          )}
+                        </HStack>
                       </VStack>
                       <HStack
                         as="span"

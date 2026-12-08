@@ -22,6 +22,7 @@ type ProductForm = {
   name: string;
   category: Category;
   stock: number;
+  brand: string | null;
 };
 
 type ProductAction = "archive" | "delete";
@@ -39,6 +40,7 @@ export const ProductDialog = ({ product, refreshProducts }: ProductDialogProps) 
     name: product?.name ?? "",
     category: product?.category,
     stock: product?.stock ?? 0,
+    brand: product?.brand ?? null,
   };
   const {
     register,
@@ -55,6 +57,7 @@ export const ProductDialog = ({ product, refreshProducts }: ProductDialogProps) 
     const productValues = {
       ...values,
       name: values.name.trim(),
+      brand: values.brand?.trim() || null,
     };
     const result = await (product
       ? updateProduct(product.id, productValues)
@@ -156,6 +159,10 @@ export const ProductDialog = ({ product, refreshProducts }: ProductDialogProps) 
                       <Field.ErrorIcon />
                       {errors.name?.message}
                     </Field.ErrorText>
+                  </Field.Root>
+                  <Field.Root>
+                    <Field.Label>Brand</Field.Label>
+                    <Input disabled={isBusy} {...register("brand")} />
                   </Field.Root>
                   <Field.Root invalid={!!errors.category} required>
                     <Field.Label>Category</Field.Label>

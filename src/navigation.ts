@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { LuDumbbell, LuListChecks, LuPackage, LuUtensils } from "react-icons/lu";
+import { LuDumbbell, LuHouse, LuListChecks, LuPackage, LuUtensils } from "react-icons/lu";
 import { matchPath } from "react-router-dom";
 import { canAccess, type AccessPolicy, type AccessUser } from "./access";
 import { routes } from "./routes";
@@ -66,9 +66,12 @@ export function canAccessScene(scene: SceneDefinition, user: AccessUser, pathnam
 }
 
 export function getVisibleMenuItems(user: AccessUser) {
-  return Object.values(sceneConfig).flatMap((scene: SceneDefinition) => {
-    const menu = scene.menu;
-    if (!menu?.enabled || !canAccessScene(scene, user, menu.to)) return [];
-    return [{ ...menu, path: menu.to, match: scene.path }];
-  });
+  return [
+    { label: "Home", icon: LuHouse, path: routes.HOME, match: routes.HOME },
+    ...Object.values(sceneConfig).flatMap((scene: SceneDefinition) => {
+      const menu = scene.menu;
+      if (!menu?.enabled || !canAccessScene(scene, user, menu.to)) return [];
+      return [{ ...menu, path: menu.to, match: scene.path }];
+    }),
+  ];
 }

@@ -66,4 +66,5 @@ export type DashboardProduct = {
   stock: number;
   average_lifetime: number | null;
   days_until_next_opening: number;
+  brand: string | null;
 };

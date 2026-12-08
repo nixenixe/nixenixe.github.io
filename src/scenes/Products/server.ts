@@ -26,6 +26,7 @@ export async function getProducts(): Promise<
 
 export async function createProduct(values: {
   name: string;
+  brand: string | null;
   category: Category;
   stock: number;
 }): Promise<FetchResultWithData<Product>> {
@@ -77,6 +78,7 @@ export async function updateProduct(
   id: string,
   values: {
     name: string;
+    brand: string | null;
     category: Category;
     stock: number;
   },
