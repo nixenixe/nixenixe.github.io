@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-import { isValidElement, type ComponentPropsWithoutRef } from "react";
+import { createContext, isValidElement, useContext, type ComponentPropsWithoutRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as jsxRuntime from "react/jsx-runtime";
 import * as chakra from "@chakra-ui/react";
@@ -14,6 +14,10 @@ import { routes } from "../../routes.ts";
 import type { Dashboard } from "./types.ts";
 import type { DashboardPage } from "./DashboardPage.tsx";
 import type { DashboardWidgets } from "./DashboardWidgets.tsx";
+import { loadNavigation } from "../../navigation.test-support.ts";
+
+const navigation = loadNavigation("owner");
+const WidgetUserContext = createContext({ user: { id: "owner", email: "" } });
 
 function load<T>(file: string, modules: Record<string, unknown>): T {
   const code = ts.transpileModule(
@@ -35,6 +39,7 @@ function loadWidgets(expanded = false) {
   return load<{ DashboardWidgets: typeof DashboardWidgets }>(
   "./DashboardWidgets.tsx",
   {
+    react: { useContext },
     "@chakra-ui/react": expanded ? {
       ...chakra,
       Collapsible: {
@@ -53,6 +58,8 @@ function loadWidgets(expanded = false) {
       PageHeader: ({ title }: { title: string }) => jsxRuntime.jsx("h1", { children: title }),
     },
     "@/routes": { routes },
+    "@/types": { UserContext: WidgetUserContext },
+    "@/navigation": navigation,
   },
 );
 }
@@ -192,6 +199,18 @@ test("empty widgets explain their state without fake items or invalid totals", (
   }
   assert.ok(!text.includes("NaN"));
   assert.ok(!text.includes("undefined"));
+});
+
+test("disabled scenes do not expose dashboard widgets or page links", () => {
+  Object.assign(navigation.sceneConfig.products, { enabled: false });
+  try {
+    const { html, text } = render(emptyDashboard());
+    assert.ok(!text.includes("Products"));
+    assert.ok(!html.includes('aria-label="Open Products"'));
+    assert.ok(html.includes('aria-label="Open To-do"'));
+  } finally {
+    Object.assign(navigation.sceneConfig.products, { enabled: true });
+  }
 });
 
 function mountPage(responses: Array<Promise<Dashboard | "ERROR">>, allowedUser = true) {

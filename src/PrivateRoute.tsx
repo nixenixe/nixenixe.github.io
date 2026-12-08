@@ -1,22 +1,25 @@
 import { type ReactNode, useContext } from "react";
-import { Navigate } from "react-router-dom";
+import { matchPath, Navigate, useLocation } from "react-router-dom";
 import { UserContext } from "./types";
-import { isAllowedUser } from "./access";
+import { canAccessScene, type SceneDefinition } from "./navigation";
 import { routes } from "./routes";
 
 type PrivateRouteProps = {
   children: ReactNode;
-  allowedUserOnly?: boolean;
+  scene: SceneDefinition;
 };
 
-export function PrivateRoute({ children, allowedUserOnly = false }: PrivateRouteProps) {
+export function PrivateRoute({ children, scene }: PrivateRouteProps) {
   const userContext = useContext(UserContext);
-  const user = userContext?.user;
-  if (allowedUserOnly && !isAllowedUser(user)) {
-    return <Navigate to={routes.JAVAZONE.PROGRAM} replace />;
+  const { pathname } = useLocation();
+  const defaultPath = scene.defaultPath && matchPath(scene.path, pathname)?.params["*"] === ""
+    ? scene.defaultPath
+    : undefined;
+  if (!canAccessScene(scene, userContext?.user, defaultPath ?? pathname)) {
+    return <Navigate to={routes.HOME} replace />;
   }
-  if (!user || user === "ERROR") {
-    return <Navigate to={routes.LOGIN} replace />;
+  if (defaultPath) {
+    return <Navigate to={defaultPath} replace />;
   }
 
   return children;

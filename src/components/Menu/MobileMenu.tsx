@@ -3,11 +3,7 @@ import { useState } from "react";
 import { IoMenu } from "react-icons/io5";
 import { MenuItems } from "./MenuItems";
 
-interface MobileMenuProps {
-  showPrivateItems: boolean;
-}
-
-export const MobileMenu = ({ showPrivateItems }: MobileMenuProps) => {
+export const MobileMenu = () => {
   const [open, setOpen] = useState(false);
 
   return (
@@ -25,7 +21,7 @@ export const MobileMenu = ({ showPrivateItems }: MobileMenuProps) => {
               <Drawer.Title>Navigation</Drawer.Title>
             </Drawer.Header>
             <Drawer.Body as="nav" aria-label="Mobile navigation" paddingTop="4">
-              <MenuItems isMobile showPrivateItems={showPrivateItems} toggleMobileMenu={() => setOpen(false)} />
+              <MenuItems isMobile toggleMobileMenu={() => setOpen(false)} />
             </Drawer.Body>
             <Drawer.CloseTrigger asChild>
               <CloseButton aria-label="Close navigation menu" size="sm" />

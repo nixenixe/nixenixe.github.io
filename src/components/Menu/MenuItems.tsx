@@ -1,35 +1,19 @@
-import { routes } from "@/routes";
+import { getVisibleMenuItems } from "@/navigation";
+import { UserContext } from "@/types";
 import { Box, HStack, Icon, Link, VStack } from "@chakra-ui/react";
-import type { IconType } from "react-icons";
-import { LuDumbbell, LuListChecks, LuPackage, LuUtensils } from "react-icons/lu";
+import { useContext } from "react";
 import { Link as ReactLink, matchPath, useLocation } from "react-router-dom";
 
 interface MenuItemsProps {
   isMobile?: boolean;
-  showPrivateItems: boolean;
   toggleMobileMenu?: () => void;
 }
 
-interface MenuItem {
-  label: string;
-  icon: IconType;
-  path: string;
-  match?: string;
-  public?: boolean;
-}
-
-const menuItems: MenuItem[] = [
-  { label: "To-do", icon: LuListChecks, path: routes.TODO },
-  // { label: "JavaZone", path: routes.JAVAZONE.PROGRAM, match: routes.JAVAZONE.ROOT, public: true },
-  { label: "Products", icon: LuPackage, path: routes.PRODUCTS },
-  { label: "Workouts", icon: LuDumbbell, path: routes.WORKOUTS },
-  { label: "Meals", icon: LuUtensils, path: routes.MEALS.PLANNER, match: routes.MEALS.ROOT },
-];
-
-export const MenuItems = ({ isMobile = false, showPrivateItems, toggleMobileMenu }: MenuItemsProps) => {
+export const MenuItems = ({ isMobile = false, toggleMobileMenu }: MenuItemsProps) => {
   const Tag = isMobile ? VStack : HStack;
   const { pathname } = useLocation();
-  const visibleItems = menuItems.filter((item) => showPrivateItems || item.public);
+  const userContext = useContext(UserContext);
+  const visibleItems = getVisibleMenuItems(userContext?.user);
 
   return (
     <Tag align={isMobile ? "stretch" : "center"} gap="2">

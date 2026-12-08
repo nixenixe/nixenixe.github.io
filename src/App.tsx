@@ -6,7 +6,6 @@ import { Message } from "./components/Message";
 import { Toaster } from "./components/ui/toaster";
 import { Router } from "./Router";
 import { useUserSession } from "./useUserSession";
-import { isAllowedUser } from "./access";
 
 function App() {
   const { user, profile, authLoading, getProfileInfo, getUserInfo, retryAuth } = useUserSession();
@@ -49,7 +48,7 @@ function App() {
       >
         Skip to content
       </Link>
-      <Menu showPrivateItems={isAllowedUser(user)} />
+      <Menu />
       <Box as="main" id="main-content" tabIndex={-1} padding={{ base: "4", md: "8" }} maxW="1600px" mx="auto" w="full" flex="1" minW="0" _focus={{ outline: "none" }}>
         {getContent()}
       </Box>

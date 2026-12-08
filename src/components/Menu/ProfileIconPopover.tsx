@@ -16,6 +16,7 @@ import { Link as ReactLink } from "react-router-dom";
 import { IoMdSettings } from "react-icons/io";
 import { LogoutButton } from "../LogoutButton";
 import { routes } from "@/routes";
+import { canAccessScene, sceneConfig } from "@/navigation";
 
 export const ProfileIconPopover = () => {
   const userContext = useContext(UserContext);
@@ -25,6 +26,7 @@ export const ProfileIconPopover = () => {
     userContext.user === "ERROR" ||
     userContext.user === null
   ) {
+    if (!canAccessScene(sceneConfig.login, userContext?.user)) return null;
     return (
       <IconButton asChild variant="ghost" aria-label="Log in" borderRadius="full">
         <ReactLink to={routes.LOGIN}>
@@ -65,7 +67,7 @@ export const ProfileIconPopover = () => {
                   <Text fontSize="sm" color="fg.muted" overflowWrap="anywhere">{userContext.user.email}</Text>
                 </div>
                 <Separator marginTop={4} marginBottom={2} />
-                <Popover.CloseTrigger asChild>
+                {canAccessScene(sceneConfig.profile, userContext.user) && <Popover.CloseTrigger asChild>
                   <Button
                     variant="ghost"
                     justifyContent="start"
@@ -82,7 +84,7 @@ export const ProfileIconPopover = () => {
                       </HStack>
                     </ReactLink>
                   </Button>
-                </Popover.CloseTrigger>
+                </Popover.CloseTrigger>}
                 <Separator marginTop={2} marginBottom={4} />
                 <LogoutButton size="sm" variant="subtle" />
               </Stack>

@@ -1,10 +1,9 @@
-import { lazy, useContext } from "react";
+import { lazy } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { routes } from "./routes";
 import { PrivateRoute } from "./PrivateRoute";
 import { RouteBoundary } from "./components/RouteBoundary";
-import { UserContext } from "./types";
-import { isAllowedUser } from "./access";
+import { sceneConfig } from "./navigation";
 
 const Profile = lazy(() => import("./scenes/Profile").then(({ Profile }) => ({ default: Profile })));
 const EmailConfirmationPage = lazy(() => import("./scenes/EmailConfirmation/EmailConfirmationPage").then(({ EmailConfirmationPage }) => ({ default: EmailConfirmationPage })));
@@ -20,68 +19,36 @@ const Products = lazy(() => import("./scenes/Products").then(({ Products }) => (
 const Workouts = lazy(() => import("./scenes/Workouts").then(({ Workouts }) => ({ default: Workouts })));
 const Meals = lazy(() => import("./scenes/Meals").then(({ Meals }) => ({ default: Meals })));
 
+const sceneRoutes = [
+  { scene: sceneConfig.todo, Component: Todo },
+  { scene: sceneConfig.javaZone, Component: JavaZone },
+  { scene: sceneConfig.products, Component: Products },
+  { scene: sceneConfig.workouts, Component: Workouts },
+  { scene: sceneConfig.meals, Component: Meals },
+  { scene: sceneConfig.profile, Component: Profile },
+  { scene: sceneConfig.login, Component: LoginPage },
+  { scene: sceneConfig.signup, Component: SignupPage },
+  { scene: sceneConfig.signupSuccess, Component: SignupSuccess },
+  { scene: sceneConfig.forgotPassword, Component: ForgotPasswordPage },
+  { scene: sceneConfig.resetPassword, Component: ResetPasswordPage },
+  { scene: sceneConfig.emailConfirmation, Component: EmailConfirmationPage },
+];
+
 export const Router = () => {
   const { pathname } = useLocation();
-  const userContext = useContext(UserContext);
 
   return (
     <RouteBoundary resetKey={pathname}>
       <Routes>
-        <Route path={routes.JAVAZONE.ROOT} element={<JavaZone />} />
-        <Route path={routes.LOGIN} element={<LoginPage />} />
-        <Route path={routes.SIGNUP} element={<SignupPage />} />
-        <Route path={routes.SIGNUP_SUCCESS} element={<SignupSuccess />} />
-        <Route path={routes.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
-        <Route path={routes.RESET_PASSWORD} element={<ResetPasswordPage />} />
-        <Route
-          path={routes.EMAIL_CONFIRMATION}
-          element={<EmailConfirmationPage />}
-        />
         <Route path={routes.HOME} element={<DashboardPage />} />
-        <Route
-          path={routes.TODO}
-          element={
-            <PrivateRoute allowedUserOnly>
-              <Todo />
+        {sceneRoutes.map(({ scene, Component }) => (
+          <Route key={scene.path} path={scene.path} element={
+            <PrivateRoute scene={scene}>
+              <Component />
             </PrivateRoute>
-          }
-        />
-        <Route
-          path={routes.PROFILE}
-          element={
-            <PrivateRoute>
-              <Profile />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path={routes.PRODUCTS}
-          element={
-            <PrivateRoute allowedUserOnly>
-              <Products />
-            </PrivateRoute>
-          }
-        />
-
-        <Route
-          path={routes.WORKOUTS}
-          element={
-            <PrivateRoute allowedUserOnly>
-              <Workouts />
-            </PrivateRoute>
-          }
-        />
-
-        <Route
-          path={routes.MEALS.ROOT}
-          element={
-            <PrivateRoute allowedUserOnly>
-              <Meals />
-            </PrivateRoute>
-          }
-        />
-
-        <Route path="*" element={<Navigate to={isAllowedUser(userContext?.user) ? routes.HOME : routes.JAVAZONE.PROGRAM} replace />} />
+          } />
+        ))}
+        <Route path="*" element={<Navigate to={routes.HOME} replace />} />
       </Routes>
     </RouteBoundary>
   );

@@ -29,7 +29,7 @@ export const MealsRouter = () => {
             </Tabs.Content>
           }
         />
-        <Route path="*" element={<Navigate to={routes.MEALS.PLANNER} replace />} />
+        <Route path="*" element={<Navigate to={routes.HOME} replace />} />
       </Routes>
     </RouteBoundary>
   );

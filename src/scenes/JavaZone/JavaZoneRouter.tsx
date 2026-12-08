@@ -21,7 +21,7 @@ export const JavaZoneRouter = ({ sessions }: JavaZoneRouterProps) => {
         <Route path="program" element={<ProgramPage sessions={sessions} />} />
         <Route path="favorites" element={<FavoritesPage sessions={sessions} />} />
         <Route path="calendar" element={<CalendarPage sessions={sessions} />} />
-        <Route path="*" element={<Navigate to={routes.JAVAZONE.PROGRAM} replace />} />
+        <Route path="*" element={<Navigate to={routes.HOME} replace />} />
       </Routes>
     </RouteBoundary>
   );

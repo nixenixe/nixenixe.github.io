@@ -14,6 +14,7 @@ import * as settingsIcons from "react-icons/io";
 import ts from "typescript";
 import type { UserContextType, UserInfo } from "../../User.context.tsx";
 import type { ProfileIconPopover } from "./ProfileIconPopover.tsx";
+import { loadNavigation } from "../../navigation.test-support.ts";
 
 const UserContext = React.createContext<UserContextType | undefined>(undefined);
 const modules: Record<string, unknown> = {
@@ -25,6 +26,7 @@ const modules: Record<string, unknown> = {
   "react-icons/io": settingsIcons,
   "@/types": { UserContext },
   "@/routes": { routes: { LOGIN: "/login", PROFILE: "/profile" } },
+  "@/navigation": loadNavigation("owner"),
   "../LogoutButton": { LogoutButton: () => null },
 };
 const code = ts.transpileModule(

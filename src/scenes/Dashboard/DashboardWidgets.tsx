@@ -1,11 +1,13 @@
 import { Box, Collapsible, Heading, HStack, Icon, IconButton, SimpleGrid, Stack, Text } from "@chakra-ui/react";
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { LuArrowUpRight, LuChevronDown, LuDumbbell, LuListChecks, LuPackage, LuShoppingBasket, LuUtensils } from "react-icons/lu";
 import { Link as ReactLink } from "react-router-dom";
 import { PageHeader } from "@/components/PageHeader";
 import { routes } from "@/routes";
 import type { Dashboard, DashboardMeal } from "./types";
+import { UserContext } from "@/types";
+import { canAccessScene, sceneConfig, type SceneDefinition } from "@/navigation";
 
 function formatNumber(value: number) {
   return value.toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -19,13 +21,17 @@ function formatDate(value: string) {
   });
 }
 
-function Widget({ title, icon, href, summary, children }: {
+function Widget({ title, icon, href, summary, scene, children }: {
   title: string;
   icon: IconType;
   href: string;
   summary: string;
+  scene: SceneDefinition;
   children: ReactNode;
 }) {
+  const userContext = useContext(UserContext);
+  if (!canAccessScene(scene, userContext?.user, href)) return null;
+
   return (
     <Collapsible.Root asChild defaultOpen={false} lazyMount>
       <Stack as="section" aria-label={title} gap="0" padding={{ base: "3", md: "4" }} minW="0" borderWidth="1px" borderColor="border" borderRadius="lg" backgroundColor="bg.panel" shadow="sm">
@@ -101,7 +107,7 @@ export const DashboardWidgets = ({ dashboard }: { dashboard: Dashboard }) => {
         {" · "}Week of <time dateTime={dashboard.week_start}>{formatDate(dashboard.week_start)}</time>
       </Text>
       <SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} gap="3" alignItems="stretch">
-        <Widget title="To-do" icon={LuListChecks} href={routes.TODO} summary={`${formatNumber(todos.remaining)} remaining`}>
+        <Widget title="To-do" icon={LuListChecks} href={routes.TODO} scene={sceneConfig.todo} summary={`${formatNumber(todos.remaining)} remaining`}>
           <Text color="fg.muted" fontSize="sm">
             {formatNumber(todos.completed)} of {formatNumber(todos.total)} completed
             {" · "}{formatNumber(todos.remaining_minutes)} min left
@@ -122,7 +128,7 @@ export const DashboardWidgets = ({ dashboard }: { dashboard: Dashboard }) => {
           )}
         </Widget>
 
-        <Widget title="Meals" icon={LuUtensils} href={routes.MEALS.PLANNER} summary={
+        <Widget title="Meals" icon={LuUtensils} href={routes.MEALS.PLANNER} scene={sceneConfig.meals} summary={
           meals.today.length === 0
             ? "No meals planned for today."
             : meals.today.map((meal) => meal.title ?? meal.recipe_name).join(", ")
@@ -133,7 +139,7 @@ export const DashboardWidgets = ({ dashboard }: { dashboard: Dashboard }) => {
           <MealList meals={meals.upcoming} emptyMessage="No upcoming meals planned." />
         </Widget>
 
-        <Widget title="Shopping list" icon={LuShoppingBasket} href={routes.MEALS.PLANNER} summary={`${formatNumber(shopping.remaining)} to pick up`}>
+        <Widget title="Shopping list" icon={LuShoppingBasket} href={routes.MEALS.PLANNER} scene={sceneConfig.meals} summary={`${formatNumber(shopping.remaining)} to pick up`}>
           <Text color="fg.muted" fontSize="sm">
             {formatNumber(shopping.checked)} of {formatNumber(shopping.total)} checked off
           </Text>
@@ -160,7 +166,7 @@ export const DashboardWidgets = ({ dashboard }: { dashboard: Dashboard }) => {
           )}
         </Widget>
 
-        <Widget title="Products" icon={LuPackage} href={routes.PRODUCTS} summary={`${formatNumber(products.count)} running low`}>
+        <Widget title="Products" icon={LuPackage} href={routes.PRODUCTS} scene={sceneConfig.products} summary={`${formatNumber(products.count)} running low`}>
           <Text color="fg.muted" fontSize="sm">Next opening within {formatNumber(products.threshold_days)} days</Text>
           {products.running_low.length === 0 ? (
             <Text color="fg.muted" fontSize="sm">No products running low.</Text>
@@ -190,7 +196,7 @@ export const DashboardWidgets = ({ dashboard }: { dashboard: Dashboard }) => {
           )}
         </Widget>
 
-        <Widget title="Workouts" icon={LuDumbbell} href={routes.WORKOUTS} summary={`${formatNumber(workouts.count)} workouts`}>
+        <Widget title="Workouts" icon={LuDumbbell} href={routes.WORKOUTS} scene={sceneConfig.workouts} summary={`${formatNumber(workouts.count)} workouts`}>
           <Text color="fg.muted" fontSize="sm">Week of {formatDate(dashboard.week_start)}</Text>
           <SimpleGrid as="dl" columns={2} gap="3">
             <Box>

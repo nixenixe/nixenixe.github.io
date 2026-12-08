@@ -9,6 +9,7 @@ import * as jsxRuntime from "react/jsx-runtime";
 import ts from "typescript";
 import { routes } from "./routes.ts";
 import type { Router } from "./Router.tsx";
+import { loadNavigation } from "./navigation.test-support.ts";
 
 const code = ts.transpileModule(
   readFileSync(new URL("./Router.tsx", import.meta.url), "utf8"),
@@ -18,23 +19,23 @@ const code = ts.transpileModule(
 const DashboardPage = () => null;
 const Todo = () => null;
 const PrivateRoute = () => null;
+const Navigate = () => null;
+const navigation = loadNavigation("owner");
 const modules: Record<string, unknown> = {
   react: {
     lazy: (load: () => Promise<unknown>) => load,
-    useContext: () => ({ user: { id: "owner" } }),
   },
   "react/jsx-runtime": jsxRuntime,
   "react-router-dom": {
     Routes: () => null,
     Route: () => null,
-    Navigate: () => null,
+    Navigate,
     useLocation: () => ({ pathname: "/" }),
   },
   "./routes": { routes },
   "./PrivateRoute": { PrivateRoute },
+  "./navigation": navigation,
   "./components/RouteBoundary": { RouteBoundary: () => null },
-  "./types": { UserContext: {} },
-  "./access": { isAllowedUser: () => true },
   "./scenes/Dashboard/DashboardPage": { DashboardPage },
   "./scenes/Todo": { Todo },
 };
@@ -54,6 +55,71 @@ function children(element: ReactNode) {
   return element.props.children;
 }
 
+function assertRedirect(element: ReactNode, destination: string) {
+  assert.ok(isValidElement<{ to: string; replace: boolean }>(element));
+  assert.equal(element.type, Navigate);
+  assert.equal(element.props.to, destination);
+  assert.equal(element.props.replace, true);
+}
+
+test("unknown top-level URLs always redirect to the Dashboard", () => {
+  const fallback = Children.toArray(children(children(Component()))).find(
+    (element) => isValidElement<{ path: string }>(element) && element.props.path === "*",
+  );
+  assert.ok(isValidElement<{ element: ReactNode }>(fallback));
+  assertRedirect(fallback.props.element, "/");
+});
+
+test("all configured scenes, including public ones, use the shared route guard", () => {
+  const registered = Children.toArray(children(children(Component())));
+  for (const scene of Object.values(navigation.sceneConfig)) {
+    const route = registered.find((element) =>
+      isValidElement<{ path: string }>(element) && element.props.path === scene.path,
+    );
+    assert.ok(isValidElement<{ element: ReactNode }>(route));
+    const guard = route.props.element;
+    assert.ok(isValidElement<{ scene: unknown }>(guard));
+    assert.equal(guard.type, PrivateRoute);
+    assert.equal(guard.props.scene, scene);
+  }
+});
+
+for (const [file, name] of [
+  ["./scenes/Meals/MealsRouter.tsx", "MealsRouter"],
+  ["./scenes/JavaZone/JavaZoneRouter.tsx", "JavaZoneRouter"],
+] as const) {
+  test(`${name} redirects unknown paths home`, () => {
+    const exports: Record<string, (props: { sessions: [] }) => ReactNode> = {};
+    const code = ts.transpileModule(
+      readFileSync(new URL(file, import.meta.url), "utf8"),
+      { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
+    ).outputText;
+    const nestedModules: Record<string, unknown> = {
+      ...modules,
+      "@chakra-ui/react": { Tabs: { Content: () => null } },
+      "@/routes": { routes },
+      "@/components/RouteBoundary": { RouteBoundary: () => null },
+      "./ProgramPage": { ProgramPage: () => null },
+      "./FavoritesPage": { FavoritesPage: () => null },
+    };
+    runInNewContext(code, {
+      exports,
+      require: (name: string) => {
+        assert.ok(name in nestedModules, `Unexpected import: ${name}`);
+        return nestedModules[name];
+      },
+    });
+    const Component = exports[name];
+    assert.ok(Component);
+    const routeElements = Children.toArray(children(children(Component({ sessions: [] }))));
+    const route = routeElements.find((element) =>
+      isValidElement<{ path?: string }>(element) && element.props.path === "*",
+    );
+    assert.ok(isValidElement<{ element: ReactNode }>(route));
+    assertRedirect(route.props.element, routes.HOME);
+  });
+}
+
 for (const [path, page, restricted] of [
   ["/", DashboardPage, false],
   ["/todo", Todo, true],
@@ -65,9 +131,10 @@ for (const [path, page, restricted] of [
     assert.ok(isValidElement<{ element: ReactNode }>(route));
     let content = route.props.element;
     if (restricted) {
-      assert.ok(isValidElement<{ allowedUserOnly: boolean }>(content));
+      assert.ok(isValidElement<{ scene: { path: string; access: string } }>(content));
       assert.equal(content.type, PrivateRoute);
-      assert.equal(content.props.allowedUserOnly, true);
+      assert.equal(content.props.scene.path, path);
+      assert.equal(content.props.scene.access, "allowed-user");
       content = children(content);
     }
     assert.ok(isValidElement(content));

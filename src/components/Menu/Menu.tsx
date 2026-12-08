@@ -4,11 +4,7 @@ import { MobileMenu } from "./MobileMenu";
 import { MenuItems } from "./MenuItems";
 import { ProfileIconPopover } from "./ProfileIconPopover";
 
-interface MenuProps {
-  showPrivateItems: boolean;
-}
-
-export const Menu = ({ showPrivateItems }: MenuProps) => {
+export const Menu = () => {
   return (
     <Flex
       as="header"
@@ -27,13 +23,13 @@ export const Menu = ({ showPrivateItems }: MenuProps) => {
       <HomeLogoLink />
 
       <Box as="nav" aria-label="Main navigation" display={{ base: "none", lg: "flex" }} justifyContent="center" flex="1" minW="0">
-        <MenuItems showPrivateItems={showPrivateItems} />
+        <MenuItems />
       </Box>
 
       <Flex align="center" gap="2">
         <ProfileIconPopover />
         <Box display={{ base: "block", lg: "none" }}>
-          <MobileMenu showPrivateItems={showPrivateItems} />
+          <MobileMenu />
         </Box>
       </Flex>
     </Flex>
