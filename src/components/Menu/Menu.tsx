@@ -1,9 +1,14 @@
 import { Box, Flex } from "@chakra-ui/react";
+import { useContext } from "react";
+import { UserContext } from "@/types";
 import { MobileMenu } from "./MobileMenu";
 import { MenuItems } from "./MenuItems";
 import { ProfileIconPopover } from "./ProfileIconPopover";
 
 export const Menu = () => {
+  const userContext = useContext(UserContext);
+  if (!userContext?.user || userContext.user === "ERROR") return null;
+
   return (
     <Flex
       as="header"

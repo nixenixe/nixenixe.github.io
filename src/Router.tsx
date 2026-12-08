@@ -1,9 +1,10 @@
-import { lazy } from "react";
+import { lazy, useContext } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { routes } from "./routes";
 import { PrivateRoute } from "./PrivateRoute";
 import { RouteBoundary } from "./components/RouteBoundary";
 import { sceneConfig } from "./navigation";
+import { UserContext } from "./types";
 
 const Profile = lazy(() => import("./scenes/Profile").then(({ Profile }) => ({ default: Profile })));
 const EmailConfirmationPage = lazy(() => import("./scenes/EmailConfirmation/EmailConfirmationPage").then(({ EmailConfirmationPage }) => ({ default: EmailConfirmationPage })));
@@ -36,11 +37,17 @@ const sceneRoutes = [
 
 export const Router = () => {
   const { pathname } = useLocation();
+  const userContext = useContext(UserContext);
+  const user = userContext?.user;
 
   return (
     <RouteBoundary resetKey={pathname}>
       <Routes>
-        <Route path={routes.HOME} element={<DashboardPage />} />
+        <Route path={routes.HOME} element={
+          user && user !== "ERROR"
+            ? <DashboardPage />
+            : <Navigate to={routes.LOGIN} replace />
+        } />
         {sceneRoutes.map(({ scene, Component }) => (
           <Route key={scene.path} path={scene.path} element={
             <PrivateRoute scene={scene}>

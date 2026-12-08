@@ -1,5 +1,14 @@
 import { PasswordInput } from "@/components/ui/password-input";
-import { Button, Field, Heading, Input, Link, VStack } from "@chakra-ui/react";
+import {
+  Button,
+  Field,
+  Heading,
+  Icon,
+  Input,
+  Link,
+  VStack,
+} from "@chakra-ui/react";
+import { IoIosHeart } from "react-icons/io";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { handleLogin } from "./server";
@@ -32,7 +41,9 @@ export const LoginPage = () => {
 
   const submitLogin = async (data: LoginForm) => {
     setErrorMessage("");
-    const result = await handleLogin(data.email, data.password).catch(() => "ERROR" as const);
+    const result = await handleLogin(data.email, data.password).catch(
+      () => "ERROR" as const,
+    );
     if (result === "ERROR" || result.type === "ERROR") {
       setErrorMessage(
         result !== "ERROR" && result.code === "invalid_credentials"
@@ -46,6 +57,10 @@ export const LoginPage = () => {
 
   return (
     <NarrowCenteredPage>
+      <Heading as="h1" size="2xl" marginBottom="4" display="flex" alignItems="center" gap="2">
+        Welcome!
+        <Icon as={IoIosHeart} aria-hidden="true" display="inline-block" />
+      </Heading>
       {fromResetPassword && (
         <Message type="success">
           Your password has been reset successfully. Please log in with your new

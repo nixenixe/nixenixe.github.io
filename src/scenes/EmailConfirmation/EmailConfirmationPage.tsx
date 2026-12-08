@@ -67,11 +67,9 @@ export function EmailConfirmationPage() {
   return (
     <NarrowCenteredPage>
       <Message type="success">{message}</Message>
-      {type === "signup" && (
         <Button asChild>
           <ReactLink to={routes.LOGIN}>Login</ReactLink>
         </Button>
-      )}
     </NarrowCenteredPage>
   );
 }

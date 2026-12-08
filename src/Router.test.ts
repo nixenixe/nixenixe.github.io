@@ -10,6 +10,7 @@ import ts from "typescript";
 import { routes } from "./routes.ts";
 import type { Router } from "./Router.tsx";
 import { loadNavigation } from "./navigation.test-support.ts";
+import type { AccessUser } from "./access.ts";
 
 const code = ts.transpileModule(
   readFileSync(new URL("./Router.tsx", import.meta.url), "utf8"),
@@ -21,9 +22,11 @@ const Todo = () => null;
 const PrivateRoute = () => null;
 const Navigate = () => null;
 const navigation = loadNavigation("owner");
+let currentUser: AccessUser = { id: "owner", email: "" };
 const modules: Record<string, unknown> = {
   react: {
     lazy: (load: () => Promise<unknown>) => load,
+    useContext: () => ({ user: currentUser }),
   },
   "react/jsx-runtime": jsxRuntime,
   "react-router-dom": {
@@ -35,6 +38,7 @@ const modules: Record<string, unknown> = {
   "./routes": { routes },
   "./PrivateRoute": { PrivateRoute },
   "./navigation": navigation,
+  "./types": { UserContext: {} },
   "./components/RouteBoundary": { RouteBoundary: () => null },
   "./scenes/Dashboard/DashboardPage": { DashboardPage },
   "./scenes/Todo": { Todo },
@@ -68,6 +72,21 @@ test("unknown top-level URLs always redirect to the Dashboard", () => {
   );
   assert.ok(isValidElement<{ element: ReactNode }>(fallback));
   assertRedirect(fallback.props.element, "/");
+});
+
+test("Home redirects logged-out users to Login instead of loading the dashboard", () => {
+  try {
+    for (const user of [null, undefined, "ERROR"] as const) {
+      currentUser = user;
+      const home = Children.toArray(children(children(Component()))).find(
+        (element) => isValidElement<{ path: string }>(element) && element.props.path === routes.HOME,
+      );
+      assert.ok(isValidElement<{ element: ReactNode }>(home));
+      assertRedirect(home.props.element, routes.LOGIN);
+    }
+  } finally {
+    currentUser = { id: "owner", email: "" };
+  }
 });
 
 test("all configured scenes, including public ones, use the shared route guard", () => {
