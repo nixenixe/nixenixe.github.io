@@ -21,7 +21,7 @@ import {
 import moment from "moment";
 import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { LuPencil, LuPlus } from "react-icons/lu";
+import { LuArchive, LuPencil, LuPlus } from "react-icons/lu";
 import { formatDateForApi } from "../Dashboard/server";
 import { DeleteChorePopover } from "./DeleteChorePopover";
 import {
@@ -604,9 +604,16 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
                         unmountOnExit
                       >
                         <Popover.Trigger asChild>
-                          <Button type="button" variant="outline" disabled={isBusy}>
-                            Archive chore
-                          </Button>
+                          <IconButton
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-label="Archive chore"
+                            title="Archive chore"
+                            disabled={isBusy}
+                          >
+                            <LuArchive aria-hidden="true" />
+                          </IconButton>
                         </Popover.Trigger>
                         <Popover.Positioner>
                           <Popover.Content>
@@ -659,7 +666,7 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
                   loading={isSubmitting}
                   disabled={isBusy || archiveOpen || missingRule}
                 >
-                  {chore ? "Save changes" : "Add chore"}
+                  {chore ? "Save" : "Add chore"}
                 </Button>
               </Dialog.Footer>
             </form>

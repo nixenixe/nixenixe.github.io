@@ -73,22 +73,17 @@ export const DeleteChorePopover = ({
       unmountOnExit
     >
       <Popover.Trigger asChild>
-        {insideDialog ? (
-          <Button type="button" variant="outline" colorPalette="red" disabled={disabled || isDeleting}>
-            Delete chore
-          </Button>
-        ) : (
           <IconButton
             type="button"
-            variant="ghost"
+            variant={insideDialog ? "outline" : "ghost"}
             size="sm"
             aria-label={`Delete ${chore.name}`}
             title="Delete chore"
+            colorPalette={insideDialog ? "red" : undefined}
             disabled={disabled || isDeleting}
           >
             <LuTrash2 aria-hidden="true" />
           </IconButton>
-        )}
       </Popover.Trigger>
       {insideDialog ? confirmation : <Portal>{confirmation}</Portal>}
     </Popover.Root>
