@@ -54,7 +54,7 @@ export const ArchivedChoresDialog = ({ onUnarchived }: { onUnarchived: () => voi
       placement="center"
     >
       <Dialog.Trigger asChild>
-        <IconButton type="button" variant="outline">
+        <IconButton type="button" variant="subtle" aria-label="Archived chores" title="Archived chores">
           <LuArchive aria-hidden="true" />
         </IconButton>
       </Dialog.Trigger>

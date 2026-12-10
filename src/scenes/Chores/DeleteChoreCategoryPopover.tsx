@@ -1,5 +1,5 @@
 import { toaster } from "@/components/ui/toaster-store";
-import { Button, HStack, IconButton, Popover, Portal } from "@chakra-ui/react";
+import { Button, HStack, IconButton, Popover } from "@chakra-ui/react";
 import { useState } from "react";
 import { LuTrash2 } from "react-icons/lu";
 import { deleteChoreCategory } from "./server";
@@ -54,27 +54,25 @@ export const DeleteChoreCategoryPopover = ({ category, onDeleted }: DeleteChoreC
           <LuTrash2 aria-hidden="true" />
         </IconButton>
       </Popover.Trigger>
-      <Portal>
-        <Popover.Positioner>
-          <Popover.Content>
-            <Popover.Arrow />
-            <Popover.Body>
-              <Popover.Title fontWeight="bold">Delete category?</Popover.Title>
-              <Popover.Description>
-                Delete "{category.name}"? Its chores will become uncategorized. This cannot be undone.
-              </Popover.Description>
-              <HStack justifyContent="end" marginTop="4">
-                <Popover.CloseTrigger asChild>
-                  <Button type="button" variant="outline" size="sm" disabled={isDeleting}>Cancel</Button>
-                </Popover.CloseTrigger>
-                <Button type="button" colorPalette="red" size="sm" loading={isDeleting} disabled={isDeleting} onClick={onDelete}>
-                  Delete
-                </Button>
-              </HStack>
-            </Popover.Body>
-          </Popover.Content>
-        </Popover.Positioner>
-      </Portal>
+      <Popover.Positioner>
+        <Popover.Content>
+          <Popover.Arrow />
+          <Popover.Body>
+            <Popover.Title fontWeight="bold">Delete category?</Popover.Title>
+            <Popover.Description>
+              Delete "{category.name}"? Its chores will become uncategorized. This cannot be undone.
+            </Popover.Description>
+            <HStack justifyContent="end" marginTop="4">
+              <Popover.CloseTrigger asChild>
+                <Button type="button" variant="outline" size="sm" disabled={isDeleting}>Cancel</Button>
+              </Popover.CloseTrigger>
+              <Button type="button" colorPalette="red" size="sm" loading={isDeleting} disabled={isDeleting} onClick={onDelete}>
+                Delete
+              </Button>
+            </HStack>
+          </Popover.Body>
+        </Popover.Content>
+      </Popover.Positioner>
     </Popover.Root>
   );
 };

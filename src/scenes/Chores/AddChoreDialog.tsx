@@ -276,23 +276,16 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
       scrollBehavior="inside"
     >
       <Dialog.Trigger asChild>
-        {chore ? (
           <IconButton
             type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={`Edit ${chore.name}`}
-            title="Edit chore"
+            variant={chore ? "ghost" : "solid"}
+            size={chore ? "sm" : "md"}
+            aria-label={chore ? `Edit ${chore.name}` : "Add chore"}
+            title={chore ? "Edit chore" : "Add chore"}
             disabled={isSubmitting}
           >
-            <LuPencil aria-hidden="true" />
+            {chore ? <LuPencil aria-hidden="true" /> : <LuPlus aria-hidden="true" />}
           </IconButton>
-        ) : (
-        <Button type="button" disabled={isSubmitting}>
-          <LuPlus aria-hidden="true" />
-          Add chore
-        </Button>
-        )}
       </Dialog.Trigger>
       <Portal>
         <Dialog.Backdrop />

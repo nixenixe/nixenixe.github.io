@@ -5,14 +5,12 @@ import {
   Badge,
   Box,
   CloseButton,
-  Flex,
   Heading,
   HStack,
   Icon,
   Input,
   InputGroup,
   NativeSelect,
-  Separator,
   SimpleGrid,
   Text,
   VStack,
@@ -25,7 +23,7 @@ import {
   type ChoreCategory,
   type ChoreWithDetails,
 } from "./types";
-import { ChoreCategoriesPanel } from "./ChoreCategoriesPanel";
+import { ChoreCategoriesDialog } from "./ChoreCategoriesDialog";
 import { AddChoreDialog } from "./AddChoreDialog";
 import { ArchivedChoresDialog } from "./ArchivedChoresDialog";
 import { DeleteChorePopover } from "./DeleteChorePopover";
@@ -288,106 +286,92 @@ export const ChoreListPage = () => {
   ) : undefined;
 
   return (
-    <Flex direction={{ base: "column", lg: "row" }} align="stretch" gap="6">
-      <Box flex="1" minW="0">
-        <HStack marginBottom="4" wrap="wrap">
-          <AddChoreDialog onAdded={refreshChores} />
-          <ArchivedChoresDialog onUnarchived={refreshChores} />
-          <InputGroup
-            startElement={<LuSearch aria-hidden="true" />}
-            flex="1"
-            minW="min(100%, 12rem)"
-            maxW="md"
-            endElement={endElement}
-          >
-            <Input
-              ref={inputRef}
-              type="search"
-              aria-label="Search chores"
-              placeholder="Search chores..."
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.currentTarget.value)}
-            />
-          </InputGroup>
-          <NativeSelect.Root width={{ base: "full", md: "52" }}>
-            <NativeSelect.Field
-              aria-label="Sort chores by"
-              value={sortBy}
-              onChange={(event) => {
-                const option = sortOptions.find(
-                  ({ value }) => value === event.currentTarget.value,
-                );
-                if (option) setSortBy(option.value);
-              }}
-            >
-              {sortOptions.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </NativeSelect.Field>
-            <NativeSelect.Indicator />
-          </NativeSelect.Root>
-        </HStack>
-        <HStack marginBottom="4" wrap="wrap">
-          <NativeSelect.Root width={{ base: "full", sm: "52" }}>
-            <NativeSelect.Field
-              aria-label="Filter chores by category"
-              value={
-                categoryFilter === "uncategorized"
-                  ? categoryFilter
-                  : (categoryFilter?.id ?? "")
-              }
-              onChange={(event) => {
-                const value = event.currentTarget.value;
-                setCategoryFilter(
-                  value === "uncategorized"
-                    ? value
-                    : (categoriesById.get(value) ?? null),
-                );
-              }}
-            >
-              <option value="">All categories</option>
-              <option value="uncategorized">Uncategorized</option>
-              {categories.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </NativeSelect.Field>
-            <NativeSelect.Indicator />
-          </NativeSelect.Root>
-          <NativeSelect.Root width={{ base: "full", sm: "52" }}>
-            <NativeSelect.Field
-              aria-label="Filter chores by recurrence type"
-              value={recurrenceFilter}
-              onChange={(event) =>
-                setRecurrenceFilter(event.currentTarget.value)
-              }
-            >
-              <option value="">All recurrence types</option>
-              {Object.entries(recurrenceLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </NativeSelect.Field>
-            <NativeSelect.Indicator />
-          </NativeSelect.Root>
-        </HStack>
-        {renderChores()}
-      </Box>
-      <Separator
-        display={{ base: "none", lg: "block" }}
-        orientation="vertical"
-      />
-      <Separator display={{ base: "block", lg: "none" }} />
-      <Box width={{ base: "full", lg: "64" }} flexShrink="0" minW="0">
-        <ChoreCategoriesPanel
+    <Box minW="0">
+      <HStack marginBottom="4" wrap="wrap" w="full">
+        <AddChoreDialog onAdded={refreshChores} />
+        <ArchivedChoresDialog onUnarchived={refreshChores} />
+        <ChoreCategoriesDialog
           onCategoriesChanged={refreshChores}
           onCategoriesLoaded={setAllCategories}
         />
-      </Box>
-    </Flex>
+        <InputGroup
+          startElement={<LuSearch aria-hidden="true" />}
+          flex="1"
+          minW="min(100%, 12rem)"
+          endElement={endElement}
+        >
+          <Input
+            ref={inputRef}
+            type="search"
+            aria-label="Search chores"
+            placeholder="Search chores..."
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.currentTarget.value)}
+          />
+        </InputGroup>
+        <NativeSelect.Root width={{ base: "full", md: "52" }}>
+          <NativeSelect.Field
+            aria-label="Sort chores by"
+            value={sortBy}
+            onChange={(event) => {
+              const option = sortOptions.find(
+                ({ value }) => value === event.currentTarget.value,
+              );
+              if (option) setSortBy(option.value);
+            }}
+          >
+            {sortOptions.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect.Field>
+          <NativeSelect.Indicator />
+        </NativeSelect.Root>
+        <NativeSelect.Root width={{ base: "full", sm: "52" }}>
+          <NativeSelect.Field
+            aria-label="Filter chores by category"
+            value={
+              categoryFilter === "uncategorized"
+                ? categoryFilter
+                : (categoryFilter?.id ?? "")
+            }
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              setCategoryFilter(
+                value === "uncategorized"
+                  ? value
+                  : (categoriesById.get(value) ?? null),
+              );
+            }}
+          >
+            <option value="">All categories</option>
+            <option value="uncategorized">Uncategorized</option>
+            {categories.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </NativeSelect.Field>
+          <NativeSelect.Indicator />
+        </NativeSelect.Root>
+        <NativeSelect.Root width={{ base: "full", sm: "52" }}>
+          <NativeSelect.Field
+            aria-label="Filter chores by recurrence type"
+            value={recurrenceFilter}
+            onChange={(event) => setRecurrenceFilter(event.currentTarget.value)}
+          >
+            <option value="">All recurrence types</option>
+            {Object.entries(recurrenceLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </NativeSelect.Field>
+          <NativeSelect.Indicator />
+        </NativeSelect.Root>
+      </HStack>
+      {renderChores()}
+    </Box>
   );
 };

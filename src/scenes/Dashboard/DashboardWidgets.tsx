@@ -345,18 +345,6 @@ export const DashboardWidgets = ({
             disabled={choresRefreshing || choresRefreshFailed}
             onCompleted={onChoresChanged}
           />
-          <Heading as="h3" size="sm">Outstanding from previous weeks</Heading>
-          <Text color="fg.muted" fontSize="sm">
-            {formatNumber(chores.outstanding.count)} outstanding{" · "}
-            {formatNumber(chores.outstanding.remaining_minutes)} min left
-          </Text>
-          <ChoreList
-            items={chores.outstanding.items}
-            emptyMessage="No outstanding chores from previous weeks."
-            showDates
-            disabled={choresRefreshing || choresRefreshFailed}
-            onCompleted={onChoresChanged}
-          />
         </Widget>
 
         <Widget

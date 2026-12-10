@@ -4,30 +4,32 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
-import { Children, isValidElement, type ReactNode } from "react";
+import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as jsxRuntime from "react/jsx-runtime";
 import * as chakra from "@chakra-ui/react";
-import { LuSearch } from "react-icons/lu";
+import { LuSearch, LuTags } from "react-icons/lu";
 import ts from "typescript";
 import type { ChoreListPage } from "../ChoreListPage.tsx";
-import type { ChoreCategoriesPanel } from "../ChoreCategoriesPanel.tsx";
+import type { ChoreCategoriesDialog } from "../ChoreCategoriesDialog.tsx";
 import { getCategoryColors } from "../categoryColor.ts";
 import { recurrenceIcons } from "../recurrenceIcons.ts";
 import { recurrenceLabels, type ChoreCategory, type ChoreWithDetails } from "../types.ts";
+
+const AddCategoryDialog = () => null;
 
 const code = ts.transpileModule(
   readFileSync(new URL("../ChoreListPage.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 const categoryCode = ts.transpileModule(
-  readFileSync(new URL("../ChoreCategoriesPanel.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../ChoreCategoriesDialog.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 
 function mount(
   responses: Array<Promise<ChoreWithDetails[] | ChoreCategory[] | "ERROR">>,
-  name: "ChoreListPage" | "ChoreCategoriesPanel" = "ChoreListPage",
+  name: "ChoreListPage" | "ChoreCategoriesDialog" = "ChoreListPage",
 ) {
   const states: unknown[] = [];
   let index = 0;
@@ -37,7 +39,8 @@ function mount(
   let categoryChanges = 0;
   const Spinner = () => null;
   const Message = () => null;
-  const CategoriesPanel = () => jsxRuntime.jsx("section", { "aria-label": "Categories" });
+  const CategoriesDialog = () => jsxRuntime.jsx("button", { "aria-label": "Manage chore categories" });
+  const ArchivedDialog = () => jsxRuntime.jsx("button", { "aria-label": "Archived chores" });
   const getResponse = () => {
     const response = responses[calls++];
     assert.ok(response, "Unexpected request");
@@ -45,6 +48,7 @@ function mount(
   };
   const modules: Record<string, unknown> = {
     react: {
+      useRef: (initial: unknown) => ({ current: initial }),
       useState: (initial: unknown) => {
         const position = index++;
         if (!(position in states)) states[position] = initial;
@@ -61,14 +65,14 @@ function mount(
     },
     "react/jsx-runtime": jsxRuntime,
     "@chakra-ui/react": chakra,
-    "react-icons/lu": { LuSearch },
+    "react-icons/lu": { LuSearch, LuTags },
     "@/components/FullPageSpinner": { FullPageSpinner: Spinner },
     "@/components/Message": { Message },
-    "./ChoreCategoriesPanel": {
-      ChoreCategoriesPanel: CategoriesPanel,
+    "./ChoreCategoriesDialog": {
+      ChoreCategoriesDialog: CategoriesDialog,
     },
-    "./AddChoreCategoryDialog": { AddChoreCategoryDialog: () => null },
-    "./ArchivedChoresDialog": { ArchivedChoresDialog: () => null },
+    "./AddChoreCategoryDialog": { AddChoreCategoryDialog: AddCategoryDialog },
+    "./ArchivedChoresDialog": { ArchivedChoresDialog: ArchivedDialog },
     "./AddChoreDialog": {
       AddChoreDialog: ({ chore }: { chore?: ChoreWithDetails }) => chore
         ? jsxRuntime.jsx("button", { "aria-label": `Edit ${chore.name}` })
@@ -89,7 +93,7 @@ function mount(
   };
   const exports: {
     ChoreListPage?: typeof ChoreListPage;
-    ChoreCategoriesPanel?: typeof ChoreCategoriesPanel;
+    ChoreCategoriesDialog?: typeof ChoreCategoriesDialog;
   } = {};
   runInNewContext(name === "ChoreListPage" ? code : categoryCode, {
     exports,
@@ -111,25 +115,23 @@ function mount(
     unmount: () => cleanup?.(),
     renderPage,
     loadCategories(categories: ChoreCategory[]) {
-      const root = renderPage();
-      assert.ok(isValidElement<{ children: ReactNode }>(root));
-      const sidebar = Children.toArray(root.props.children).at(-1);
-      assert.ok(isValidElement<{ children: ReactNode }>(sidebar));
-      const panel = sidebar.props.children;
-      assert.ok(isValidElement<{ onCategoriesLoaded: (categories: ChoreCategory[]) => void }>(panel));
-      assert.equal(panel.type, CategoriesPanel);
-      panel.props.onCategoriesLoaded(categories);
+      const dialog = listToolbar(renderPage()).find((child) =>
+        isValidElement(child) && child.type === CategoriesDialog);
+      assert.ok(isValidElement<{ onCategoriesLoaded: (categories: ChoreCategory[]) => void }>(dialog));
+      dialog.props.onCategoriesLoaded(categories);
     },
     render() {
       const page = renderPage();
       assert.ok(isValidElement<{ children: ReactNode }>(page));
-      const children = Children.toArray(page.props.children);
-      const content = children[name === "ChoreListPage" ? 0 : 1];
+      const children = name === "ChoreListPage"
+        ? page.props.children
+        : descendants(page).find((element) => element.type === chakra.Dialog.Body)?.props.children;
+      const content = Children.toArray(children).at(-1);
       assert.ok(isValidElement<{ children: ReactNode }>(content));
-      if (name === "ChoreCategoriesPanel") return content;
-      const chores = Children.toArray(content.props.children).at(-1);
-      assert.ok(isValidElement(chores));
-      return chores;
+      if (name === "ChoreListPage") return content;
+      const categories = Children.toArray(content.props.children).at(-1);
+      assert.ok(isValidElement(categories));
+      return categories;
     },
   };
 }
@@ -142,11 +144,14 @@ function chore(id: string, name: string): ChoreWithDetails {
   };
 }
 
-function listToolbar(root: ReactNode, row = 0) {
+function descendants(node: ReactNode): ReactElement<{ children: ReactNode }>[] {
+  if (!isValidElement<{ children: ReactNode }>(node)) return [];
+  return [node, ...Children.toArray(node.props.children).flatMap(descendants)];
+}
+
+function listToolbar(root: ReactNode) {
   assert.ok(isValidElement<{ children: ReactNode }>(root));
-  const [main] = Children.toArray(root.props.children);
-  assert.ok(isValidElement<{ children: ReactNode }>(main));
-  const toolbar = Children.toArray(main.props.children)[row];
+  const [toolbar] = Children.toArray(root.props.children);
   assert.ok(isValidElement<{ children: ReactNode }>(toolbar));
   return Children.toArray(toolbar.props.children);
 }
@@ -318,7 +323,7 @@ test("category and recurrence filters combine, support uncategorized chores, and
   await Promise.resolve();
 
   const setFilter = (label: string, value: string) => {
-    const field = listToolbar(page.renderPage(), 1)
+    const field = listToolbar(page.renderPage())
       .flatMap((element) => isValidElement<{ children: ReactNode }>(element) ? Children.toArray(element.props.children) : [])
       .find((element) => isValidElement<{ "aria-label": string }>(element) && element.props["aria-label"] === label);
     assert.ok(isValidElement<{ onChange: (event: { currentTarget: { value: string } }) => void }>(field));
@@ -381,20 +386,27 @@ test("categories are listed even when they are not assigned to a chore", async (
     { id: "kitchen", name: "Kitchen", user_id: "owner", created_at: "", updated_at: "" },
     { id: "garden", name: "Garden", user_id: "owner", created_at: "", updated_at: "" },
   ];
-  const page = mount([Promise.resolve(categories)], "ChoreCategoriesPanel");
+  const page = mount([Promise.resolve(categories)], "ChoreCategoriesDialog");
   assert.equal(page.render().type, page.Spinner);
   await Promise.resolve();
-  const html = renderToStaticMarkup(jsxRuntime.jsx(chakra.ChakraProvider, {
-    value: chakra.defaultSystem, children: page.renderPage(),
+  const dialog = page.renderPage();
+  const closed = renderToStaticMarkup(jsxRuntime.jsx(chakra.ChakraProvider, {
+    value: chakra.defaultSystem, children: dialog,
   }));
-  assert.ok(html.includes("Categories"));
+  assert.match(closed, /<button[^>]*aria-label="Manage chore categories"/);
+  assert.ok(!closed.includes("Kitchen"));
+  const title = descendants(dialog).find((element) => element.type === chakra.Dialog.Title);
+  assert.equal(title?.props.children, "Chore categories");
+  const html = renderToStaticMarkup(jsxRuntime.jsx(chakra.ChakraProvider, {
+    value: chakra.defaultSystem, children: page.render(),
+  }));
   assert.ok(html.includes("Kitchen"));
   assert.ok(html.includes("Garden"));
   assert.equal((html.match(/<li\b/g) ?? []).length, 2);
 });
 
 test("categories have an independent empty state and failed requests can be retried", async () => {
-  const page = mount([Promise.resolve("ERROR"), Promise.resolve([])], "ChoreCategoriesPanel");
+  const page = mount([Promise.resolve("ERROR"), Promise.resolve([])], "ChoreCategoriesDialog");
   page.render();
   await Promise.resolve();
   const error = page.render();
@@ -409,7 +421,7 @@ test("categories have an independent empty state and failed requests can be retr
   assert.equal(page.calls(), 2);
 });
 
-test("the categories section and separator remain present when chores are empty", async () => {
+test("the category manager icon follows Archived chores even when the list is empty", async () => {
   const page = mount([Promise.resolve([])]);
   page.render();
   await Promise.resolve();
@@ -419,19 +431,17 @@ test("the categories section and separator remain present when chores are empty"
     value: chakra.defaultSystem, children: layout,
   }));
   assert.ok(html.includes("No chores yet."));
-  assert.ok(html.includes('aria-label="Categories"'));
-  assert.ok(html.includes('aria-orientation="vertical"'));
+  const archived = html.indexOf('aria-label="Archived chores"');
+  const categories = html.indexOf('aria-label="Manage chore categories"');
+  assert.ok(archived >= 0 && categories > archived);
+  assert.ok(!html.includes('aria-orientation="vertical"'));
 });
 
-test("adding a category reloads the categories section", async () => {
-  const page = mount([Promise.resolve([]), Promise.resolve([])], "ChoreCategoriesPanel");
+test("adding a category reloads the categories dialog", async () => {
+  const page = mount([Promise.resolve([]), Promise.resolve([])], "ChoreCategoriesDialog");
   page.render();
   await Promise.resolve();
-  const panel = page.renderPage();
-  assert.ok(isValidElement<{ children: ReactNode }>(panel));
-  const header = Children.toArray(panel.props.children)[0];
-  assert.ok(isValidElement<{ children: ReactNode }>(header));
-  const dialog = Children.toArray(header.props.children)[1];
+  const dialog = descendants(page.renderPage()).find((element) => element.type === AddCategoryDialog);
   assert.ok(isValidElement<{ onAdded: () => void }>(dialog));
   dialog.props.onAdded();
   assert.equal(page.render().type, page.Spinner);
@@ -450,11 +460,7 @@ test("category changes reload chore boxes to remove stale category names", async
   const page = mount([Promise.resolve([kitchen]), Promise.resolve([updated])]);
   page.render();
   await Promise.resolve();
-  const layout = page.renderPage();
-  assert.ok(isValidElement<{ children: ReactNode }>(layout));
-  const sidebar = Children.toArray(layout.props.children).at(-1);
-  assert.ok(isValidElement<{ children: ReactNode }>(sidebar));
-  const categories = sidebar.props.children;
+  const [, , categories] = listToolbar(page.renderPage());
   assert.ok(isValidElement<{ onCategoriesChanged: () => void }>(categories));
   categories.props.onCategoriesChanged();
   assert.equal(page.render().type, page.Spinner);
@@ -471,13 +477,7 @@ test("adding a chore reloads the definitions list", async () => {
   const page = mount([Promise.resolve([]), Promise.resolve([chore("new", "Clean kitchen")])]);
   page.render();
   await Promise.resolve();
-  const layout = page.renderPage();
-  assert.ok(isValidElement<{ children: ReactNode }>(layout));
-  const main = Children.toArray(layout.props.children)[0];
-  assert.ok(isValidElement<{ children: ReactNode }>(main));
-  const toolbar = Children.toArray(main.props.children)[0];
-  assert.ok(isValidElement<{ children: ReactNode }>(toolbar));
-  const [dialog] = Children.toArray(toolbar.props.children);
+  const [dialog] = listToolbar(page.renderPage());
   assert.ok(isValidElement<{ onAdded: () => void }>(dialog));
   dialog.props.onAdded();
   assert.equal(page.render().type, page.Spinner);
@@ -494,13 +494,7 @@ test("unarchiving from the archived chores dialog reloads the active list", asyn
   const page = mount([Promise.resolve([]), Promise.resolve([restored])]);
   page.render();
   await Promise.resolve();
-  const root = page.renderPage();
-  assert.ok(isValidElement<{ children: ReactNode }>(root));
-  const [main] = Children.toArray(root.props.children);
-  assert.ok(isValidElement<{ children: ReactNode }>(main));
-  const [toolbar] = Children.toArray(main.props.children);
-  assert.ok(isValidElement<{ children: ReactNode }>(toolbar));
-  const [, archived] = Children.toArray(toolbar.props.children);
+  const [, archived] = listToolbar(page.renderPage());
   assert.ok(isValidElement<{ onUnarchived: () => void }>(archived));
   archived.props.onUnarchived();
   assert.equal(page.render().type, page.Spinner);
