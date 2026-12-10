@@ -1008,7 +1008,7 @@ test("keyboard ordering moves among pending cards and ignores the edges of a day
   await Promise.resolve();
 });
 
-test("only sortable pending cards have square drag handles with keyboard controls, disabled while mutating", async () => {
+test("sortable pending cards use the recurrence icon as their keyboard-accessible drag handle", async () => {
   let resolve!: (id: string) => void;
   const chore = item("sortable", "2026-12-10");
   const card = mountCard(chore, new Promise((done) => { resolve = done; }), 1);
@@ -1023,6 +1023,7 @@ test("only sortable pending cards have square drag handles with keyboard control
   };
   assert.equal(handle()?.props.boxSize, "6");
   assert.equal(handle()?.props.minW, "6");
+  assert.equal(handle()?.props["aria-description"], recurrenceLabels[chore.recurrence_type]);
   const input = card.sortableInputs.at(-1);
   assert.equal(input?.id, chore.id);
   assert.equal(input?.index, 1);
@@ -1741,21 +1742,29 @@ test("calendar cards show a distinct recurrence icon before the name instead of 
   ] as const) {
     const chore = item(type, "2026-12-10");
     chore.recurrence_type = type;
-    const nodes = elements(mountCard(chore).render());
-    const heading = nodes.find((node) => node.type === chakra.Heading);
-    assert.ok(heading);
-    const children = Children.toArray(heading.props.children);
-    assert.ok(isValidElement<Props>(children[0]));
-    assert.equal(children[0].type, chakra.Icon);
-    const glyph = Children.only(children[0].props.children);
-    assert.ok(isValidElement<Props>(glyph));
-    assert.equal(glyph.type, icon);
-    assert.equal(glyph.props.title, recurrenceLabels[type]);
-    assert.equal(children[0].props["aria-label"], recurrenceLabels[type]);
-    assert.equal(children[0].props["aria-hidden"], false);
-    assert.ok(isValidElement<Props>(children[1]));
-    assert.equal(children[1].props.children, chore.chore.name);
-    assert.ok(!nodes.some((node) => node.type === chakra.Badge && node.props.children === recurrenceLabels[type]));
+    for (const index of [undefined, 0]) {
+      const nodes = elements(mountCard(chore, undefined, index).render());
+      const heading = nodes.find((node) => node.type === chakra.Heading);
+      assert.ok(heading);
+      const [leading, name] = Children.toArray(heading.props.children);
+      assert.ok(isValidElement<Props>(leading));
+      const glyph = Children.only(leading.props.children);
+      assert.ok(isValidElement<Props>(glyph));
+      assert.equal(glyph.type, icon);
+      assert.equal(nodes.filter((node) => node.type === icon).length, 1);
+      if (index === undefined) {
+        assert.equal(leading.type, chakra.Icon);
+        assert.equal(glyph.props.title, recurrenceLabels[type]);
+        assert.equal(leading.props["aria-label"], recurrenceLabels[type]);
+      } else {
+        assert.equal(leading.type, chakra.IconButton);
+        assert.equal(leading.props["aria-label"], `Reorder ${chore.chore.name}`);
+        assert.equal(nodes.filter((node) => node.props["aria-keyshortcuts"]).length, 1);
+      }
+      assert.ok(isValidElement<Props>(name));
+      assert.equal(name.props.children, chore.chore.name);
+      assert.ok(!nodes.some((node) => node.type === chakra.Badge && node.props.children === recurrenceLabels[type]));
+    }
   }
 });
 

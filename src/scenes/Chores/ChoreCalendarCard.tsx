@@ -4,7 +4,7 @@ import { PointerSensor } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import moment from "moment";
 import { useState, type ReactNode } from "react";
-import { LuCalendarClock, LuCheck, LuEllipsis, LuGripVertical, LuSkipForward, LuUndo2 } from "react-icons/lu";
+import { LuCalendarClock, LuCheck, LuEllipsis, LuSkipForward, LuUndo2 } from "react-icons/lu";
 import { recurrenceIcons } from "./recurrenceIcons";
 import { completeChore, rescheduleChore, skipChore, undoChoreCompletion, undoChoreSkip, updateChoreCompletionDate } from "./server";
 import { recurrenceLabels, type ChoreCalendarItem } from "./types";
@@ -137,8 +137,8 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
       type="button"
       variant="ghost"
       size="xs"
-      boxSize="8"
-      minW="8"
+      boxSize="6"
+      minW="6"
       padding="0"
       flexShrink="0"
       aria-label={isCompleted ? `Completion actions for ${item.chore.name}` : `Mark ${item.chore.name} as done`}
@@ -177,8 +177,8 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
       type="button"
       variant="ghost"
       size="xs"
-      boxSize="8"
-      minW="8"
+      boxSize="6"
+      minW="6"
       padding="0"
       flexShrink="0"
       aria-label={isSkipped ? `Undo skip for ${item.chore.name}` : `Skip ${item.chore.name}`}
@@ -194,7 +194,6 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
     <Box
       as="li"
       ref={sorting?.ref}
-      position="relative"
       data-occurrence-id={item.id}
       aria-label={item.category ? `${item.chore.name}, category: ${item.category.name}` : item.chore.name}
       title={item.category?.name ?? "No category"}
@@ -209,77 +208,77 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
       opacity={item.status !== "PENDING" || item.is_vacation ? 0.6 : 1}
       overflowWrap="anywhere"
     >
-      {sorting && (
-        <IconButton
-          ref={sorting.handleRef}
-          type="button"
-          variant="ghost"
-          size="xs"
-          position="absolute"
-          top="1"
-          right="1"
-          boxSize="6"
-          minW="6"
-          padding="0"
-          color="fg.muted"
-          _icon={{ boxSize: "3" }}
-          cursor={isSaving ? "default" : "grab"}
-          touchAction="none"
-          aria-label={onMoveToToday ? `Move ${item.chore.name} into this week` : `Reorder ${item.chore.name}`}
-          aria-keyshortcuts={onMoveToToday ? "Enter" : "ArrowUp ArrowDown ArrowLeft ArrowRight"}
-          title={onMoveToToday
-            ? "Drag into this week's calendar, or press Enter to move to today."
-            : "Drag to reorder or change day. Use up/down keys to reorder and left/right keys to change day."}
-          disabled={isSaving}
-          onKeyDown={(event) => {
-            if (!isSaving && onMoveToToday && event.key === "Enter") {
-              event.preventDefault();
-              onMoveToToday();
-            } else if (!isSaving && !onMoveToToday && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
-              event.preventDefault();
-              onReorder?.(event.key === "ArrowUp" ? -1 : 1);
-            } else if (!isSaving && !onMoveToToday && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
-              event.preventDefault();
-              onMoveDay?.(event.key === "ArrowLeft" ? -1 : 1);
-            }
-          }}
-        >
-          <LuGripVertical aria-hidden="true" />
-        </IconButton>
-      )}
       <VStack align="stretch" gap="1">
-        <Heading as="h3" size="sm" display="flex" alignItems="start" gap="1" minW="0" paddingEnd={sorting ? "6" : undefined}>
-          <Icon
-            asChild
-            boxSize="4"
-            flexShrink="0"
-            marginTop="0.5"
-            color="fg.muted"
-            role="img"
-            aria-hidden={false}
-            aria-label={recurrenceLabels[item.recurrence_type]}
-          >
-            <RecurrenceIcon title={recurrenceLabels[item.recurrence_type]} />
-          </Icon>
-          <span>{item.chore.name}</span>
+        <Heading as="h3" size="xs" display="flex" alignItems="start" gap="1" minW="0">
+          {sorting ? (
+            <IconButton
+              ref={sorting.handleRef}
+              type="button"
+              variant="ghost"
+              size="xs"
+              boxSize="6"
+              minW="6"
+              padding="0"
+              flexShrink="0"
+              color="fg.muted"
+              _icon={{ boxSize: "4" }}
+              cursor={isSaving ? "default" : "grab"}
+              touchAction="none"
+              aria-label={onMoveToToday ? `Move ${item.chore.name} into this week` : `Reorder ${item.chore.name}`}
+              aria-description={recurrenceLabels[item.recurrence_type]}
+              aria-keyshortcuts={onMoveToToday ? "Enter" : "ArrowUp ArrowDown ArrowLeft ArrowRight"}
+              title={onMoveToToday
+                ? "Drag into this week's calendar, or press Enter to move to today."
+                : "Drag to reorder or change day. Use up/down keys to reorder and left/right keys to change day."}
+              disabled={isSaving}
+              onKeyDown={(event) => {
+                if (!isSaving && onMoveToToday && event.key === "Enter") {
+                  event.preventDefault();
+                  onMoveToToday();
+                } else if (!isSaving && !onMoveToToday && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+                  event.preventDefault();
+                  onReorder?.(event.key === "ArrowUp" ? -1 : 1);
+                } else if (!isSaving && !onMoveToToday && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+                  event.preventDefault();
+                  onMoveDay?.(event.key === "ArrowLeft" ? -1 : 1);
+                }
+              }}
+            >
+              <RecurrenceIcon aria-hidden="true" />
+            </IconButton>
+          ) : (
+            <Icon
+              asChild
+              boxSize="4"
+              flexShrink="0"
+              marginTop="0.5"
+              color="fg.muted"
+              role="img"
+              aria-hidden={false}
+              aria-label={recurrenceLabels[item.recurrence_type]}
+            >
+              <RecurrenceIcon title={recurrenceLabels[item.recurrence_type]} />
+            </Icon>
+          )}
+          <Box as="span" paddingTop={sorting ? "1" : undefined}>{item.chore.name}</Box>
         </Heading>
-        <Text fontSize="xs" color="fg.muted">{item.chore.duration_minutes} min</Text>
         {showDates && (
           <VStack align="stretch" gap="1" fontSize="xs" color="fg.muted">
             <Text>Due: <time dateTime={item.due_date}>{moment(item.due_date, "YYYY-MM-DD").format("D MMM YYYY")}</time></Text>
             <Text>Planned: <time dateTime={item.planned_date}>{moment(item.planned_date, "YYYY-MM-DD").format("D MMM YYYY")}</time></Text>
           </VStack>
         )}
-        <HStack gap="1" wrap="wrap">
-          {item.status === "COMPLETED" && <Badge colorPalette="green">Completed</Badge>}
-          {item.status === "SKIPPED" && <Badge>Skipped</Badge>}
+        <HStack gap="1" wrap="wrap" paddingTop="1">
+          {item.status === "COMPLETED" && <Badge colorPalette="green" size="xs">Completed</Badge>}
+          {item.status === "SKIPPED" && <Badge size="xs">Skipped</Badge>}
           {item.is_expired
-            ? <Badge colorPalette="orange">Expired</Badge>
-            : item.is_overdue && <Badge colorPalette="orange">Overdue</Badge>}
-          {item.is_vacation && <Badge>Vacation</Badge>}
-          {item.planned_date !== item.due_date && <Badge>Rescheduled</Badge>}
+            ? <Badge colorPalette="orange" size="xs">Expired</Badge>
+            : item.is_overdue && <Badge colorPalette="orange" size="xs">Overdue</Badge>}
+          {item.is_vacation && <Badge size="xs">Vacation</Badge>}
+          {item.planned_date !== item.due_date && <Badge size="xs">Rescheduled</Badge>}
         </HStack>
-        <HStack justifyContent="end" gap="1" wrap="wrap">
+        <HStack justifyContent="end" gap="1" wrap="wrap" paddingTop="1">
+          <Badge borderRadius="full" backgroundColor="border.muted">{item.chore.duration_minutes}</Badge>
           {!completionOnly && item.status === "PENDING" && item.recurrence_type !== "FIXED" && (
             <DatePicker.Root
               width="max-content"
@@ -307,13 +306,13 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
               unmountOnExit
             >
               <DatePicker.Control>
-                <DatePicker.Trigger asChild boxSize="8" minW="8" padding="0" flexShrink="0">
+                <DatePicker.Trigger asChild boxSize="6" minW="6" padding="0" flexShrink="0">
                   <IconButton
                     type="button"
                     variant="ghost"
                     size="xs"
-                    boxSize="8"
-                    minW="8"
+                    boxSize="6"
+                    minW="6"
                     padding="0"
                     flexShrink="0"
                     aria-label={`Reschedule ${item.chore.name}`}
@@ -425,7 +424,7 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
               unmountOnExit
             >
               <DatePicker.Control>
-                <DatePicker.Trigger asChild boxSize="8" minW="8" padding="0" flexShrink="0">
+                <DatePicker.Trigger asChild boxSize="6" minW="6" padding="0" flexShrink="0">
                   {completeButton}
                 </DatePicker.Trigger>
               </DatePicker.Control>
