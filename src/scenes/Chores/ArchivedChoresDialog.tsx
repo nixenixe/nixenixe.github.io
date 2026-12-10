@@ -1,7 +1,7 @@
 import { Message } from "@/components/Message";
 import { toaster } from "@/components/ui/toaster-store";
 import type { FetchResultWithData } from "@/types";
-import { Button, CloseButton, Dialog, HStack, Portal, Spinner, Text, VStack } from "@chakra-ui/react";
+import { Button, CloseButton, Dialog, HStack, IconButton, Portal, Spinner, Text, VStack } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { LuArchive, LuArchiveRestore } from "react-icons/lu";
 import { getChores, setChoreArchived } from "./server";
@@ -54,10 +54,9 @@ export const ArchivedChoresDialog = ({ onUnarchived }: { onUnarchived: () => voi
       placement="center"
     >
       <Dialog.Trigger asChild>
-        <Button type="button" variant="outline">
+        <IconButton type="button" variant="outline">
           <LuArchive aria-hidden="true" />
-          Archived chores
-        </Button>
+        </IconButton>
       </Dialog.Trigger>
       <Portal>
         <Dialog.Backdrop />
