@@ -4,15 +4,10 @@ import { PointerSensor } from "@dnd-kit/react";
 import { useSortable } from "@dnd-kit/react/sortable";
 import moment from "moment";
 import { useState, type ReactNode } from "react";
-import { LuCalendarClock, LuCalendarDays, LuCheck, LuEllipsis, LuGripVertical, LuPin, LuRepeat, LuSkipForward, LuUndo2 } from "react-icons/lu";
+import { LuCalendarClock, LuCheck, LuEllipsis, LuGripVertical, LuSkipForward, LuUndo2 } from "react-icons/lu";
+import { recurrenceIcons } from "./recurrenceIcons";
 import { completeChore, rescheduleChore, skipChore, undoChoreCompletion, undoChoreSkip, updateChoreCompletionDate } from "./server";
 import { recurrenceLabels, type ChoreCalendarItem } from "./types";
-
-const recurrenceIcons = {
-  FIXED: LuCalendarDays,
-  COMPLETION_BASED: LuRepeat,
-  ONE_OFF: LuPin,
-};
 
 function SortableCard({ item, index, disabled, dragOnly, children }: {
   item: ChoreCalendarItem;

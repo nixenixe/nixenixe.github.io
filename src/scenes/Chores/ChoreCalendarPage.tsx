@@ -10,17 +10,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { LuListTodo, LuPanelRightClose, LuPanelRightOpen, LuTreePalm } from "react-icons/lu";
 import { ChoreCalendarCard } from "./ChoreCalendarCard";
 import { ChoreVacationDialog } from "./ChoreVacationDialog";
-import { exportChoreDayToTodos, exportChoreWeekToTodos, getChoreVacationsForWeek, getChoreWeek, getOverdueChores, reorderChores, rescheduleChore } from "./server";
-import type { ChoreCalendarItem, ChoreVacation, ChoreWeek } from "./types";
-
-function getCategoryColor(id: string) {
-  let hash = 2166136261;
-  for (const character of id) {
-    hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
-  }
-  const hue = ((hash >>> 0) * 137.508) % 360;
-  return `hsl(${hue.toFixed(3)} 60% 78%)`;
-}
+import { getCategoryColors } from "./categoryColor";
+import { exportChoreDayToTodos, exportChoreWeekToTodos, getChoreCategories, getChoreVacationsForWeek, getChoreWeek, getOverdueChores, reorderChores, rescheduleChore } from "./server";
+import type { ChoreCalendarItem, ChoreCategory, ChoreVacation, ChoreWeek } from "./types";
 
 function ChoreCalendarDay({ date, disabled, ...props }: BoxProps & { date: string; disabled: boolean }) {
   const { ref, isDropTarget } = useDroppable({
@@ -62,6 +54,9 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
     result: FetchResultWithData<ChoreVacation[]>;
   } | null>(null);
   const [vacationAttempt, setVacationAttempt] = useState(0);
+  const [categories, setCategories] = useState<FetchResultWithData<ChoreCategory[]> | null>(null);
+  const [categoryAttempt, setCategoryAttempt] = useState(0);
+  const categoryColors = getCategoryColors(Array.isArray(categories) ? categories : []);
   const weekDate = weekStart.format("YYYY-MM-DD");
   const weekEndDate = weekStart.clone().add(6, "days").format("YYYY-MM-DD");
   const vacations = vacationWeek?.start === weekDate ? vacationWeek.result : null;
@@ -115,6 +110,15 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
     getChoreVacationsForWeek(weekDate, weekEndDate).then(finish, () => finish("ERROR"));
     return () => { active = false; };
   }, [weekDate, weekEndDate, vacationAttempt]);
+
+  useEffect(() => {
+    let active = true;
+    const finish = (result: FetchResultWithData<ChoreCategory[]>) => {
+      if (active) setCategories(result);
+    };
+    getChoreCategories().then(finish, () => finish("ERROR"));
+    return () => { active = false; };
+  }, [categoryAttempt]);
 
   if (result !== null) {
     for (const item of result.items) {
@@ -296,6 +300,14 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
             : "Couldn't refresh chores. Displayed chores may be out of date. Please try again."}
         </Message>
       )}
+      {categories === "ERROR" && (
+        <Message type="error" onRetry={() => {
+          setCategories(null);
+          setCategoryAttempt((attempt) => attempt + 1);
+        }}>
+          Couldn't load chore category colors. Please try again.
+        </Message>
+      )}
       {vacations === "ERROR" && (
         <Message type="error" onRetry={refreshVacations}>
           Couldn't load vacation days. Please try again.
@@ -414,7 +426,7 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
                       <ChoreCalendarCard
                         key={item.id}
                         item={item}
-                        categoryColor={item.category ? getCategoryColor(item.category.id) : undefined}
+                        categoryColor={item.category ? categoryColors.get(item.category.id) : undefined}
                         onCompleted={refreshWeek}
                         disabled={isLoading || hasError}
                         sortableIndex={item.status === "PENDING" ? pending.indexOf(item) : undefined}
@@ -461,12 +473,25 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
           {outstandingItems?.length === 0 && (
             <Text role="status" color="fg.muted">No outstanding chores.</Text>
           )}
-          <VStack as="ol" aria-label="Outstanding chores" aria-busy={isOutstandingLoading} align="stretch" gap="2" listStyleType="none" margin="0" padding="0">
+          <VStack
+            as="ol"
+            aria-label="Outstanding chores"
+            aria-busy={isOutstandingLoading}
+            tabIndex={outstandingItems?.length ? 0 : undefined}
+            maxH="60dvh"
+            overflowY="auto"
+            _focusVisible={{ outline: "2px solid", outlineColor: "colorPalette.focusRing", outlineOffset: "2px" }}
+            align="stretch"
+            gap="2"
+            listStyleType="none"
+            margin="0"
+            padding="0"
+          >
             {(outstandingItems ?? []).map((item, index) => (
               <ChoreCalendarCard
                 key={item.id}
                 item={item}
-                categoryColor={item.category ? getCategoryColor(item.category.id) : undefined}
+                categoryColor={item.category ? categoryColors.get(item.category.id) : undefined}
                 onCompleted={refreshWeek}
                 disabled={isLoading || hasOutstandingError}
                 sortableIndex={isCurrentWeek && !hasError && !hasOutstandingError

@@ -17,8 +17,10 @@ import * as icons from "react-icons/lu";
 import ts from "typescript";
 import type { ChoreCalendarPage } from "./ChoreCalendarPage.tsx";
 import type { ChoreCalendarCard } from "./ChoreCalendarCard.tsx";
+import { getCategoryColors } from "./categoryColor.ts";
+import { recurrenceIcons } from "./recurrenceIcons.ts";
 import type { FetchResult } from "../../types.ts";
-import { recurrenceLabels, type ChoreCalendarItem, type ChoreExportResult, type ChoreVacation, type ChoreWeek } from "./types.ts";
+import { recurrenceLabels, type ChoreCalendarItem, type ChoreCategory, type ChoreExportResult, type ChoreVacation, type ChoreWeek } from "./types.ts";
 
 type Props = { children?: ReactNode; [key: string]: unknown };
 type Result = ChoreWeek | "ERROR";
@@ -50,6 +52,7 @@ const cardModules = {
   "@dnd-kit/react": dnd,
   "@dnd-kit/react/sortable": sortable,
   "./types": { recurrenceLabels },
+  "./recurrenceIcons": { recurrenceIcons },
   react: { useState },
   moment: (date?: MomentInput, format?: string, strict?: boolean) => date === undefined
     ? moment("2026-12-10T12:00:00") : moment(date, format, strict),
@@ -250,6 +253,7 @@ function mount(
   moveResponse: Promise<string> = Promise.resolve("rescheduled"),
   vacationResponses?: Promise<ChoreVacation[] | "ERROR">[],
   exportResponse: () => Promise<ChoreExportResult | "ERROR"> = () => assert.fail("Unexpected export"),
+  categories: ChoreCategory[] = [],
 ) {
   const states: unknown[] = [];
   let index = 0;
@@ -289,8 +293,10 @@ function mount(
     "@/components/WeekNavigation": { WeekNavigation: Navigation },
     "@/components/Message": { Message },
     "./ChoreCalendarCard": card,
+    "./categoryColor": { getCategoryColors },
     "./ChoreVacationDialog": { ChoreVacationDialog },
     "./server": {
+      getChoreCategories: () => Promise.resolve(categories),
       exportChoreDayToTodos: (date: string) => {
         dayExportsToTodo.push(date);
         return exportResponse();
@@ -1290,13 +1296,18 @@ test("the outstanding section reuses occurrence cards with category colors and o
   const oneOff = item("outstanding-one-off", "2026-12-01");
   oneOff.recurrence_type = "ONE_OFF";
   const calendarChore = { ...item("calendar", "2026-12-10"), category: recurring.category };
-  const page = mount([Promise.resolve(week([calendarChore]))], [Promise.resolve([recurring, oneOff])]);
+  const categories = [recurring.category, { ...recurring.category, id: "garage" }];
+  const page = mount([Promise.resolve(week([calendarChore]))], [Promise.resolve([recurring, oneOff])],
+    undefined, undefined, undefined, undefined, categories);
   page.render();
   await Promise.resolve();
   const nodes = elements(page.render());
   const aside = nodes.find((element) => element.props.as === "aside");
   assert.ok(aside);
   const html = page.html(aside);
+  assert.match(html, /max-height:60dvh/);
+  assert.match(html, /overflow-y:auto/);
+  assert.match(html, /<ol\b[^>]*aria-label="Outstanding chores"[^>]*tabindex="0"/i);
   for (const text of ["Outstanding chores", "Chore outstanding-recurring", "Chore outstanding-one-off", "25 Nov 2026", "30 Nov 2026", "1 Dec 2026", "15 min"]) {
     assert.ok(html.includes(text), `Missing outstanding chore detail: ${text}`);
   }
@@ -1308,6 +1319,7 @@ test("the outstanding section reuses occurrence cards with category colors and o
   assert.ok(outstandingCards.every((element) => element.props.showDates === true));
   const calendarCard = nodes.find((element) => "item" in element.props);
   assert.ok(calendarCard);
+  assert.equal(calendarCard.props.categoryColor, getCategoryColors(categories).get(recurring.category.id));
   assert.equal(outstandingCards[0].props.categoryColor, calendarCard.props.categoryColor);
   assert.equal(page.overdueCalls(), 1);
 });
@@ -1669,7 +1681,9 @@ test("category borders share colors across days, distinguish categories, and lea
   });
   const repeated = { ...categorized[0], id: "repeated", display_date: "2026-12-08" };
   const uncategorized = item("uncategorized", "2026-12-09");
-  const page = mount([Promise.resolve(week([...categorized, repeated, uncategorized]))]);
+  const categories = categorized.flatMap(({ category }) => category ? [category] : []);
+  const page = mount([Promise.resolve(week([...categorized, repeated, uncategorized]))],
+    undefined, undefined, undefined, undefined, undefined, categories);
   page.render();
   await Promise.resolve();
   const cards = elements(page.render()).filter((element) => "item" in element.props);
@@ -1699,7 +1713,7 @@ test("category border colors stay consistent across weeks regardless of which ot
       ]),
       week_start: "2026-12-21", week_end: "2026-12-27",
     }),
-  ]);
+  ], undefined, undefined, undefined, undefined, undefined, [first.category, second.category]);
   const colors = () => elements(page.render())
     .filter((element) => "item" in element.props)
     .map((element) => element.props.categoryColor);

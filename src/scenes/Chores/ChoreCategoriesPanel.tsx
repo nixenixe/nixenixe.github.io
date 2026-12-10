@@ -10,20 +10,25 @@ import { DeleteChoreCategoryPopover } from "./DeleteChoreCategoryPopover";
 
 interface ChoreCategoriesPanelProps {
   onCategoriesChanged: () => void;
+  onCategoriesLoaded: (categories: ChoreCategory[]) => void;
 }
 
-export const ChoreCategoriesPanel = ({ onCategoriesChanged }: ChoreCategoriesPanelProps) => {
+export const ChoreCategoriesPanel = ({ onCategoriesChanged, onCategoriesLoaded }: ChoreCategoriesPanelProps) => {
   const [categories, setCategories] = useState<FetchResultWithData<ChoreCategory[]> | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
     getChoreCategories().then(
-      (result) => { if (active) setCategories(result); },
+      (result) => {
+        if (!active) return;
+        setCategories(result);
+        if (result !== "ERROR") onCategoriesLoaded(result);
+      },
       () => { if (active) setCategories("ERROR"); },
     );
     return () => { active = false; };
-  }, [loadAttempt]);
+  }, [loadAttempt, onCategoriesLoaded]);
 
   const onCategorySaved = () => {
     setCategories(null);

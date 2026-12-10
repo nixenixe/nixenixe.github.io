@@ -756,6 +756,11 @@ Skipped recurring calendar cards have a square undo-skip icon button opening a c
 A separate page for managing reusable chore definitions.
 
 The Chores list tab loads active definitions with getChores and displays each in a box with its name, optional category and description, estimated duration and recurrence type. Include loading, empty and error states, with a retry control for failed requests.
+The search field filters the loaded list by chore name, description, or category, without another request.
+The sort dropdown orders the visible chores by name, category, or estimated duration. Category sorting puts uncategorized chores last.
+Category and recurrence-type filters can be combined with search and sorting. The category filter includes an Uncategorized option.
+List cards use the same category-colored left border as calendar cards, and the category badge uses that same color. The shared 12-color palette is assigned by ID order across all saved categories, not just those visible. Renaming or filtering does not change colors; adding or deleting a category can reassign them. Colors repeat beyond 12 categories. Uncategorized chores have a neutral border and no category badge.
+List cards also show the calendar's recurrence icon to the left of the chore name. Recurrence badges are blue for fixed schedules, teal for completion-based chores, and purple for one-off chores.
 
 A separate categories section loads with getChoreCategories beside the definitions, separated by a divider. On narrow screens it stacks below the definitions. Category loading and errors do not block the chore list.
 
@@ -872,6 +877,8 @@ Show the original due date, planned date, name, category and estimated duration.
 Allow dragging an outstanding task into the current week to reschedule it.
 
 The Calendar tab loads this section with getOverdueChores, independently of the selected calendar week. It appears to the right of the calendar on wide screens and below it on smaller screens. Reuse ChoreCalendarCard with the same category colors and occurrence actions, displaying both original due and planned dates. The endpoint remains responsible for excluding fixed, archived, completed, skipped and current-week occurrences.
+
+Long outstanding lists scroll independently, leaving the section heading and messages above the list.
 
 The week-bar spinner covers both queries. Keep outstanding cards visible while refreshing; show explicit empty, error and stale-data states with retry. Successful occurrence mutations refetch both the weekly calendar and outstanding chores. Dragging is not enabled yet.
 

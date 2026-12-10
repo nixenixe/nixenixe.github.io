@@ -12,6 +12,7 @@ import moment, { type Moment } from "moment";
 import ts from "typescript";
 import type { WeekNavigation } from "./WeekNavigation.tsx";
 import type { ChoreCalendarPage } from "../scenes/Chores/ChoreCalendarPage.tsx";
+import { getCategoryColors } from "../scenes/Chores/categoryColor.ts";
 
 const today = moment("2026-12-10T12:00:00");
 const clock = () => today.clone();
@@ -54,8 +55,10 @@ function calendar() {
     "@dnd-kit/react/sortable": { isSortable: () => false },
     "react-icons/lu": icons,
     "./ChoreCalendarCard": { ChoreCalendarCard: () => null },
+    "./categoryColor": { getCategoryColors },
     "./ChoreVacationDialog": { ChoreVacationDialog: () => null },
     "./server": {
+      getChoreCategories: () => Promise.resolve([]),
       getChoreWeek: () => Promise.resolve("ERROR"),
       getOverdueChores: () => Promise.resolve([]),
       getChoreVacationsForWeek: () => Promise.resolve([]),
