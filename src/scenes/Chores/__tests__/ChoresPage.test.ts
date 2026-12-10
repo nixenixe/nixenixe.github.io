@@ -9,9 +9,9 @@ import * as jsxRuntime from "react/jsx-runtime";
 import ts from "typescript";
 import { matchPath } from "react-router-dom";
 import * as icons from "react-icons/lu";
-import { routes } from "../../routes.ts";
-import { loadNavigation } from "../../navigation.test-support.ts";
-import type { ChoresPage } from "./ChoresPage.tsx";
+import { routes } from "../../../routes.ts";
+import { loadNavigation } from "../../../navigation.test-support.ts";
+import type { ChoresPage } from "../ChoresPage.tsx";
 
 let pathname = routes.CHORES.CALENDAR;
 const destinations: string[] = [];
@@ -30,7 +30,7 @@ const modules: Record<string, unknown> = {
   "./ChoresRouter": { ChoresRouter: () => null },
 };
 const code = ts.transpileModule(
-  readFileSync(new URL("./ChoresPage.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../ChoresPage.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 const exports: { ChoresPage?: typeof ChoresPage } = {};

@@ -9,11 +9,11 @@ import * as jsxRuntime from "react/jsx-runtime";
 import * as chakra from "@chakra-ui/react";
 import * as icons from "react-icons/lu";
 import ts from "typescript";
-import type { ArchivedChoresDialog } from "./ArchivedChoresDialog.tsx";
-import { recurrenceLabels, type ChoreWithDetails } from "./types.ts";
+import type { ArchivedChoresDialog } from "../ArchivedChoresDialog.tsx";
+import { recurrenceLabels, type ChoreWithDetails } from "../types.ts";
 
 const code = ts.transpileModule(
-  readFileSync(new URL("./ArchivedChoresDialog.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../ArchivedChoresDialog.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 

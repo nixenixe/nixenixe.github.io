@@ -15,12 +15,12 @@ import { Sortable } from "@dnd-kit/dom/sortable";
 import moment, { type MomentInput } from "moment";
 import * as icons from "react-icons/lu";
 import ts from "typescript";
-import type { ChoreCalendarPage } from "./ChoreCalendarPage.tsx";
-import type { ChoreCalendarCard } from "./ChoreCalendarCard.tsx";
-import { getCategoryColors } from "./categoryColor.ts";
-import { recurrenceIcons } from "./recurrenceIcons.ts";
-import type { FetchResult } from "../../types.ts";
-import { recurrenceLabels, type ChoreCalendarItem, type ChoreCategory, type ChoreExportResult, type ChoreVacation, type ChoreWeek } from "./types.ts";
+import type { ChoreCalendarPage } from "../ChoreCalendarPage.tsx";
+import type { ChoreCalendarCard } from "../ChoreCalendarCard.tsx";
+import { getCategoryColors } from "../categoryColor.ts";
+import { recurrenceIcons } from "../recurrenceIcons.ts";
+import type { FetchResult } from "../../../types.ts";
+import { recurrenceLabels, type ChoreCalendarItem, type ChoreCategory, type ChoreExportResult, type ChoreVacation, type ChoreWeek } from "../types.ts";
 
 type Props = { children?: ReactNode; [key: string]: unknown };
 type Result = ChoreWeek | "ERROR";
@@ -90,7 +90,7 @@ function mountCard(
   const dayMoves: number[] = [];
   const sortableInputs: Parameters<typeof sortable.useSortable>[0][] = [];
   const exports: { ChoreCalendarCard?: typeof ChoreCalendarCard } = {};
-  execute("./ChoreCalendarCard.tsx", exports, {
+  execute("../ChoreCalendarCard.tsx", exports, {
     ...cardModules,
     "@dnd-kit/react/sortable": {
       useSortable: (input: typeof sortableInputs[number]) => {
@@ -273,9 +273,9 @@ function mount(
   const Navigation = () => null;
   const card: { ChoreCalendarCard?: typeof ChoreCalendarCard } = {};
   const shared = { "react/jsx-runtime": jsxRuntime, "@chakra-ui/react": chakra };
-  execute("./ChoreCalendarCard.tsx", card, cardModules);
+  execute("../ChoreCalendarCard.tsx", card, cardModules);
   const exports: { ChoreCalendarPage?: typeof ChoreCalendarPage } = {};
-  execute("./ChoreCalendarPage.tsx", exports, {
+  execute("../ChoreCalendarPage.tsx", exports, {
     ...shared,
     "@dnd-kit/react": {
       ...dnd,

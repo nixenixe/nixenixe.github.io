@@ -2,8 +2,8 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { TreadmillIntervalInput, TreadmillWorkout } from "./types.ts";
-import { getIntervalAverages, getWorkoutProgress, getWorkoutScore } from "./utils.ts";
+import type { TreadmillIntervalInput, TreadmillWorkout } from "../types.ts";
+import { getIntervalAverages, getWorkoutProgress, getWorkoutScore } from "../utils.ts";
 
 function workout(id: string, date: string, intervals: TreadmillIntervalInput[]): TreadmillWorkout {
   return {

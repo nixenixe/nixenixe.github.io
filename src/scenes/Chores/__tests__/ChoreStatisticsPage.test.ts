@@ -9,11 +9,11 @@ import * as jsxRuntime from "react/jsx-runtime";
 import * as chakra from "@chakra-ui/react";
 import moment from "moment";
 import ts from "typescript";
-import type { ChoreStatisticsPage } from "./ChoreStatisticsPage.tsx";
-import type { Chore, ChoreHistory, ChoreHistoryEntry, ChoreStatistics, ChoreWeeklyStatistics } from "./types.ts";
+import type { ChoreStatisticsPage } from "../ChoreStatisticsPage.tsx";
+import type { Chore, ChoreHistory, ChoreHistoryEntry, ChoreStatistics, ChoreWeeklyStatistics } from "../types.ts";
 
 const code = ts.transpileModule(
-  readFileSync(new URL("./ChoreStatisticsPage.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../ChoreStatisticsPage.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 
@@ -28,7 +28,7 @@ const chore: Chore = {
   archived: true, recurrence_type: "FIXED", created_at: "", updated_at: "",
 };
 
-function mount(server: Partial<typeof import("./server.ts")>) {
+function mount(server: Partial<typeof import("../server.ts")>) {
   const states: unknown[] = [];
   const effects: { dependencies: unknown[]; cleanup: () => void }[] = [];
   let index = 0;

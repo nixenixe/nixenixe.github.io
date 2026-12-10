@@ -9,11 +9,11 @@ import * as jsxRuntime from "react/jsx-runtime";
 import * as chakra from "@chakra-ui/react";
 import * as icons from "react-icons/lu";
 import ts from "typescript";
-import type { AddChoreCategoryDialog } from "./AddChoreCategoryDialog.tsx";
-import type { ChoreCategory } from "./types.ts";
+import type { AddChoreCategoryDialog } from "../AddChoreCategoryDialog.tsx";
+import type { ChoreCategory } from "../types.ts";
 
 const code = ts.transpileModule(
-  readFileSync(new URL("./AddChoreCategoryDialog.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../AddChoreCategoryDialog.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 

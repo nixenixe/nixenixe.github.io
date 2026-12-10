@@ -7,7 +7,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 
 const code = ts.transpileModule(
-  readFileSync(new URL("./server.ts", import.meta.url), "utf8"),
+  readFileSync(new URL("../server.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS } },
 ).outputText;
 
@@ -62,7 +62,7 @@ function server(
     },
     "../Dashboard/server": { formatDateForApi: () => "2026-12-09" },
   };
-  const exports: Partial<typeof import("./server.ts")> = {};
+  const exports: Partial<typeof import("../server.ts")> = {};
   runInNewContext(code, {
     exports,
     require: (name: string) => {

@@ -11,12 +11,12 @@ import * as chakra from "@chakra-ui/react";
 import * as icons from "react-icons/lu";
 import ts from "typescript";
 import moment from "moment";
-import { routes } from "../../routes.ts";
-import type { Dashboard } from "./types.ts";
-import type { ChoreCalendarItem } from "../Chores/types.ts";
-import type { DashboardPage } from "./DashboardPage.tsx";
-import type { DashboardWidgets } from "./DashboardWidgets.tsx";
-import { loadNavigation } from "../../navigation.test-support.ts";
+import { routes } from "../../../routes.ts";
+import type { Dashboard } from "../types.ts";
+import type { ChoreCalendarItem } from "../../Chores/types.ts";
+import type { DashboardPage } from "../DashboardPage.tsx";
+import type { DashboardWidgets } from "../DashboardWidgets.tsx";
+import { loadNavigation } from "../../../navigation.test-support.ts";
 
 const navigation = loadNavigation("owner");
 const WidgetUserContext = createContext({ user: { id: "owner", email: "" } });
@@ -39,7 +39,7 @@ function load<T>(file: string, modules: Record<string, unknown>): T {
 
 function loadWidgets(expanded = false) {
   return load<{ DashboardWidgets: typeof DashboardWidgets }>(
-  "./DashboardWidgets.tsx",
+  "../DashboardWidgets.tsx",
   {
     react: { useContext },
     "@chakra-ui/react": expanded ? {
@@ -59,7 +59,7 @@ function loadWidgets(expanded = false) {
     "@/components/PageHeader": {
       PageHeader: ({ title }: { title: string }) => jsxRuntime.jsx("h1", { children: title }),
     },
-    "@/components/Message": load("../../components/Message.tsx", {
+    "@/components/Message": load("../../../components/Message.tsx", {
       "@chakra-ui/react": chakra,
       "react/jsx-runtime": jsxRuntime,
     }),
@@ -323,7 +323,7 @@ function mountPage(responses: Array<Promise<Dashboard | "ERROR">>, allowedUser =
   const Spinner = () => null;
   const Message = () => null;
   const UnderConstruction = "section";
-  const { DashboardPage: Page } = load<{ DashboardPage: typeof DashboardPage }>("./DashboardPage.tsx", {
+  const { DashboardPage: Page } = load<{ DashboardPage: typeof DashboardPage }>("../DashboardPage.tsx", {
     react: {
       useContext: () => ({ user: { id: "user" } }),
       useState: (initial: unknown) => {

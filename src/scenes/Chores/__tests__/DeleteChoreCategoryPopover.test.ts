@@ -9,15 +9,15 @@ import * as jsxRuntime from "react/jsx-runtime";
 import * as chakra from "@chakra-ui/react";
 import * as icons from "react-icons/lu";
 import ts from "typescript";
-import type { DeleteChoreCategoryPopover } from "./DeleteChoreCategoryPopover.tsx";
-import type { DeleteChorePopover } from "./DeleteChorePopover.tsx";
+import type { DeleteChoreCategoryPopover } from "../DeleteChoreCategoryPopover.tsx";
+import type { DeleteChorePopover } from "../DeleteChorePopover.tsx";
 
 const code = ts.transpileModule(
-  readFileSync(new URL("./DeleteChoreCategoryPopover.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../DeleteChoreCategoryPopover.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 const choreCode = ts.transpileModule(
-  readFileSync(new URL("./DeleteChorePopover.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../DeleteChorePopover.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 

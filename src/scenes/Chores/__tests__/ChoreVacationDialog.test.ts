@@ -10,11 +10,11 @@ import * as chakra from "@chakra-ui/react";
 import * as icons from "react-icons/lu";
 import moment from "moment";
 import ts from "typescript";
-import type { ChoreVacationDialog } from "./ChoreVacationDialog.tsx";
-import type { ChoreVacation } from "./types.ts";
+import type { ChoreVacationDialog } from "../ChoreVacationDialog.tsx";
+import type { ChoreVacation } from "../types.ts";
 
 const code = ts.transpileModule(
-  readFileSync(new URL("./ChoreVacationDialog.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../ChoreVacationDialog.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 

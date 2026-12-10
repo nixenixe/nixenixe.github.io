@@ -11,22 +11,22 @@ import * as chakra from "@chakra-ui/react";
 import * as icons from "react-icons/lu";
 import moment from "moment";
 import ts from "typescript";
-import type { AddChoreDialog } from "./AddChoreDialog.tsx";
+import type { AddChoreDialog } from "../AddChoreDialog.tsx";
 import {
   recurrenceLabels, type ChoreCategory, type ChoreDetailsInput, type ChoreWithDetails,
   type CompletionBasedScheduleInput, type CreateChoreInput, type FixedScheduleInput, type Weekday,
-} from "./types.ts";
+} from "../types.ts";
 
 const code = ts.transpileModule(
-  readFileSync(new URL("./AddChoreDialog.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../AddChoreDialog.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 
 const serverCode = ts.transpileModule(
-  readFileSync(new URL("./server.ts", import.meta.url), "utf8"),
+  readFileSync(new URL("../server.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS } },
 ).outputText;
-const scheduleHelpers: Partial<typeof import("./server.ts")> = {};
+const scheduleHelpers: Partial<typeof import("../server.ts")> = {};
 runInNewContext(serverCode, {
   exports: scheduleHelpers,
   require: (name: string) => {

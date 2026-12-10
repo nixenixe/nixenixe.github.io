@@ -10,18 +10,18 @@ import * as jsxRuntime from "react/jsx-runtime";
 import * as chakra from "@chakra-ui/react";
 import { LuSearch } from "react-icons/lu";
 import ts from "typescript";
-import type { ChoreListPage } from "./ChoreListPage.tsx";
-import type { ChoreCategoriesPanel } from "./ChoreCategoriesPanel.tsx";
-import { getCategoryColors } from "./categoryColor.ts";
-import { recurrenceIcons } from "./recurrenceIcons.ts";
-import { recurrenceLabels, type ChoreCategory, type ChoreWithDetails } from "./types.ts";
+import type { ChoreListPage } from "../ChoreListPage.tsx";
+import type { ChoreCategoriesPanel } from "../ChoreCategoriesPanel.tsx";
+import { getCategoryColors } from "../categoryColor.ts";
+import { recurrenceIcons } from "../recurrenceIcons.ts";
+import { recurrenceLabels, type ChoreCategory, type ChoreWithDetails } from "../types.ts";
 
 const code = ts.transpileModule(
-  readFileSync(new URL("./ChoreListPage.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../ChoreListPage.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 const categoryCode = ts.transpileModule(
-  readFileSync(new URL("./ChoreCategoriesPanel.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../ChoreCategoriesPanel.tsx", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
 
