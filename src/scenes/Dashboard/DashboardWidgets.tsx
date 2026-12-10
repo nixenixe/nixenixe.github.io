@@ -156,7 +156,7 @@ function Widget({
             </ReactLink>
           </IconButton>
         </HStack>
-        <Collapsible.Content>
+        <Collapsible.Content maxHeight="60vh" overflow="auto">
           <Stack gap="2" paddingTop="3" minW="0" overflowWrap="anywhere">
             {children}
           </Stack>
