@@ -76,11 +76,14 @@ for (const [path, selected, next, destination] of [
     assert.ok(isValidElement<{ calendarTabs: ReactNode }>(router));
     assert.ok(isValidElement<{ children: ReactNode }>(router.props.calendarTabs));
     assert.equal(router.props.calendarTabs.type, "list");
-    const statistics = Children.toArray(router.props.calendarTabs.props.children).find(
-      (child) => isValidElement<{ value: string }>(child) && child.props.value === "statistics",
-    );
-    assert.ok(isValidElement<{ children: ReactNode }>(statistics));
-    assert.ok(Children.toArray(statistics.props.children).includes("Statistics"));
+    const triggers = Children.toArray(router.props.calendarTabs.props.children);
+    for (const [value, label] of [["list", "Chores list"], ["statistics", "Statistics"]]) {
+      const trigger = triggers.find(
+        (child) => isValidElement<{ value: string }>(child) && child.props.value === value,
+      );
+      assert.ok(isValidElement<{ children: ReactNode }>(trigger));
+      assert.ok(Children.toArray(trigger.props.children).includes(label));
+    }
     assert.equal(countTabLists(tabs), selected === "calendar" ? 0 : 1);
     assert.ok(Children.toArray(page.props.children).some(
       (child) => isValidElement(child) && child.type === "hidden-heading",

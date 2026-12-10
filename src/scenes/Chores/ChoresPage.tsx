@@ -24,7 +24,7 @@ export const ChoresPage = () => {
       {canAccessScene(sceneConfig.chores, userContext?.user, routes.CHORES.LIST) && (
         <Tabs.Trigger value="list">
           <LuSprayCan aria-hidden="true" />
-          Chores
+          Chores list
         </Tabs.Trigger>
       )}
       {canAccessScene(sceneConfig.chores, userContext?.user, routes.CHORES.STATISTICS) && (

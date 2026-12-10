@@ -755,7 +755,7 @@ Skipped recurring calendar cards have a square undo-skip icon button opening a c
 
 A separate page for managing reusable chore definitions.
 
-The Chores tab loads active definitions with getChores and displays each in a box with its name, optional category and description, estimated duration and recurrence type. Include loading, empty and error states, with a retry control for failed requests.
+The Chores list tab loads active definitions with getChores and displays each in a box with its name, optional category and description, estimated duration and recurrence type. Include loading, empty and error states, with a retry control for failed requests.
 
 A separate categories section loads with getChoreCategories beside the definitions, separated by a divider. On narrow screens it stacks below the definitions. Category loading and errors do not block the chore list.
 
@@ -775,7 +775,7 @@ Suggested functionality:
 - Archive/unarchive recurring chores.
 - Permanently delete chores with confirmation.
 
-getChores hides one-off definitions with a completed occurrence from the default Chores tab. Pending one-offs and recurring chores remain visible. Completed occurrences are preserved in calendar history, and the archived query is unchanged.
+getChores hides one-off definitions with a completed occurrence from the Chores list tab. Pending one-offs and recurring chores remain visible. Completed occurrences are preserved in calendar history, and the archived query is unchanged.
 
 ### Create/edit form
 
@@ -1266,7 +1266,7 @@ Archive functionality:
 - Unarchived completion-based chores may appear in the outstanding chores list.
 - Previously rescheduled pending completion-based occurrences are reset to the calculated due date.
 - Use getChores(true) to fetch archived definitions.
-- The Archived chores button on the Chores tab opens that list. Unarchive uses the definition ID and removes the chore from the dialog after success while refreshing the active list. Failed requests can be retried without losing the list.
+- The Archived chores button on the Chores list tab opens that list. Unarchive uses the definition ID and removes the chore from the dialog after success while refreshing the active list. Failed requests can be retried without losing the list.
 - Refetch definitions, weekly calendar and outstanding chores after archive mutations.
 
 Completed one-off chores:
