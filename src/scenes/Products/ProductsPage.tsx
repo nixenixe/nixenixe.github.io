@@ -2,6 +2,7 @@ import {
   Badge,
   Box,
   Button,
+  CloseButton,
   Collapsible,
   Heading,
   HStack,
@@ -17,7 +18,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { UserContext } from "@/types";
 import { isAllowedUser } from "@/access";
 import type { IconType } from "react-icons";
@@ -78,6 +79,8 @@ export const ProductsPage = ({
   const user = userContext?.user;
   const canExport = isAllowedUser(user);
   const [now, setNow] = useState(() => Date.now());
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(interval);
@@ -93,7 +96,7 @@ export const ProductsPage = ({
   const [sortBy, setSortBy] = useState<{
     by: SortKey;
     direction: "asc" | "desc";
-  }>({ by: "name", direction: "asc" });
+  }>({ by: "nextOpening", direction: "asc" });
 
   const onExportToTodoist = async () => {
     const today = new Date();
@@ -106,15 +109,20 @@ export const ProductsPage = ({
       .filter((product) => {
         if (product.stock !== 0) return false;
         const nextOpening = getEstimatedNextOpeningDate(product.product_usage);
-        return nextOpening !== null && nextOpening !== "ERROR" &&
-          nextOpening >= today && nextOpening <= lastDay;
+        return (
+          nextOpening !== null &&
+          nextOpening !== "ERROR" &&
+          nextOpening >= today &&
+          nextOpening <= lastDay
+        );
       })
       .map((product) => product.id);
 
     if (productIds.length === 0) {
       toaster.create({
         title: "No products to export.",
-        description: "Products must be out of stock with an estimated opening in the next 14 days.",
+        description:
+          "Products must be out of stock with an estimated opening in the next 14 days.",
         type: "info",
       });
       return;
@@ -122,7 +130,9 @@ export const ProductsPage = ({
 
     setIsExporting(true);
     try {
-      const result = await exportProductsToTodoist(productIds).catch(() => "ERROR" as const);
+      const result = await exportProductsToTodoist(productIds).catch(
+        () => "ERROR" as const,
+      );
       if (result === "ERROR") {
         toaster.create({
           title: "Couldn't export products to Todoist. Please try again later.",
@@ -133,13 +143,17 @@ export const ProductsPage = ({
 
       const hasFailures = !result.success || result.failed.length > 0;
       toaster.create({
-        title: hasFailures ? "Todoist export encountered errors." : "Todoist export complete.",
+        title: hasFailures
+          ? "Todoist export encountered errors."
+          : "Todoist export complete.",
         description: [
           `${result.created} created, ${result.skipped} skipped.`,
           result.failed.length > 0
             ? `Failed: ${result.failed.map((product) => product.name).join(", ")}.`
             : "",
-        ].filter(Boolean).join(" "),
+        ]
+          .filter(Boolean)
+          .join(" "),
         type: hasFailures ? "error" : "success",
       });
     } finally {
@@ -150,7 +164,9 @@ export const ProductsPage = ({
   const onOpenNewPackage = async (productId: string) => {
     setOpeningProductId(productId);
     try {
-      const result = await openNewPackage(productId).catch(() => "ERROR" as const);
+      const result = await openNewPackage(productId).catch(
+        () => "ERROR" as const,
+      );
       if (result === "ERROR") {
         toaster.create({
           title: "Couldn't open a new unit. Please try again later.",
@@ -171,10 +187,11 @@ export const ProductsPage = ({
   };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filteredProducts = products.filter((product) =>
-    (selectedCategory === "ALL" || product.category === selectedCategory) &&
-    (product.name.toLowerCase().includes(normalizedQuery) ||
-      product.brand?.toLowerCase().includes(normalizedQuery)),
+  const filteredProducts = products.filter(
+    (product) =>
+      (selectedCategory === "ALL" || product.category === selectedCategory) &&
+      (product.name.toLowerCase().includes(normalizedQuery) ||
+        product.brand?.toLowerCase().includes(normalizedQuery)),
   );
   const nextOpeningDates = new Map<string, number | null>();
   if (sortBy.by === "nextOpening") {
@@ -207,16 +224,24 @@ export const ProductsPage = ({
         sensitivity: "base",
       });
     } else {
-      comparison =
-        sortBy.by === "stock"
-          ? a.stock - b.stock
-          : nameComparison;
+      comparison = sortBy.by === "stock" ? a.stock - b.stock : nameComparison;
     }
 
     return comparison
       ? comparison * (sortBy.direction === "asc" ? 1 : -1)
       : nameComparison;
   });
+
+  const endElement = searchQuery ? (
+    <CloseButton
+      size="xs"
+      onClick={() => {
+        setSearchQuery("");
+        inputRef.current?.focus();
+      }}
+      me="-2"
+    />
+  ) : undefined;
 
   return (
     <Box>
@@ -228,13 +253,15 @@ export const ProductsPage = ({
               startElement={<LuSearch aria-hidden="true" />}
               flex={{ base: "1 1 100%", md: "1" }}
               minW="0"
+              endElement={endElement}
             >
               <Input
+                ref={inputRef}
                 type="search"
                 aria-label="Search products"
                 placeholder="Search products..."
                 value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
+                onChange={(event) => setSearchQuery(event.currentTarget.value)}
               />
             </InputGroup>
             <ArchivedProductsDialog refreshProducts={refreshProducts} />
@@ -255,7 +282,9 @@ export const ProductsPage = ({
         }
       />
       {products.length === 0 ? (
-        <Text role="status" color="fg.muted">No products yet.</Text>
+        <Text role="status" color="fg.muted">
+          No products yet.
+        </Text>
       ) : (
         <>
           <SegmentGroup.Root
@@ -288,10 +317,11 @@ export const ProductsPage = ({
                 key={key}
                 variant="ghost"
                 size="sm"
-                aria-label={`Sort by ${label.toLowerCase()}${sortBy.by === key
+                aria-label={`Sort by ${label.toLowerCase()}${
+                  sortBy.by === key
                     ? `, currently ${sortBy.direction === "asc" ? "ascending" : "descending"}`
                     : ""
-                  }`}
+                }`}
                 aria-pressed={sortBy.by === key}
                 onClick={() =>
                   setSortBy((current) => ({
@@ -316,11 +346,20 @@ export const ProductsPage = ({
           </HStack>
           {sortedProducts.length === 0 && (
             <HStack role="status" gap="3" wrap="wrap" marginBottom="4">
-              <Text color="fg.muted">No products match your search and category filters.</Text>
-              <Button type="button" variant="outline" size="sm" onClick={() => {
-                setSearchQuery("");
-                setSelectedCategory("ALL");
-              }}>Clear filters</Button>
+              <Text color="fg.muted">
+                No products match your search and category filters.
+              </Text>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSelectedCategory("ALL");
+                }}
+              >
+                Clear filters
+              </Button>
             </HStack>
           )}
           <SimpleGrid columns={{ base: 1 }} gap="6" w="full" role="list">
@@ -392,7 +431,13 @@ export const ProductsPage = ({
                         >
                           {categoryLabels[product.category]}
                         </Text>
-                        <HStack as="span" align="baseline" gap="2" minW="0" w="full">
+                        <HStack
+                          as="span"
+                          align="baseline"
+                          gap="2"
+                          minW="0"
+                          w="full"
+                        >
                           <Heading
                             as="span"
                             role="heading"

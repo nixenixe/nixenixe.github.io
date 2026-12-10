@@ -22,7 +22,7 @@ export const ProfilePage = ({
   getUserInfo,
 }: ProfilePageProps) => {
   return (
-    <Box maxW="2xl" mx="auto">
+    <Box maxW="2xl" minW="2xl" mx="auto">
       <PageHeader title={profile.name ? `Hi, ${profile.name}!` : "Profile"} />
       <Stack gap="6" padding={{ base: "5", md: "8" }} borderWidth="1px" borderRadius="xl" backgroundColor="bg.panel">
         <Text>
