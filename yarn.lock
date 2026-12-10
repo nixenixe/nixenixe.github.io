@@ -355,6 +355,61 @@
     fast-wrap-ansi "^0.2.0"
     sisteransi "^1.0.5"
 
+"@dnd-kit/abstract@^0.5.3":
+  version "0.5.3"
+  resolved "https://registry.yarnpkg.com/@dnd-kit/abstract/-/abstract-0.5.3.tgz#2bcba3e2f2666026db48237a6572646da88257c8"
+  integrity sha512-KZQ2vftkO9BHupVzlUqB5d7JETL7ITlvslx3hrj4aObwjliAzuzV/n5wCpQllNd0Hxvg7FaQtLekJ8dplqKwbA==
+  dependencies:
+    "@dnd-kit/geometry" "^0.5.3"
+    "@dnd-kit/state" "^0.5.3"
+    tslib "^2.6.2"
+
+"@dnd-kit/collision@^0.5.3":
+  version "0.5.3"
+  resolved "https://registry.yarnpkg.com/@dnd-kit/collision/-/collision-0.5.3.tgz#25c39860fffc7c0bf76e1e430d77df709dbdd207"
+  integrity sha512-DBo8czkI72xnsHRWOMTn/GAyYgSWy9bmde85mrZ7ShqLhcbIbcu4PVJ3ZU9MBikePCSAVOoUTZE2gS40jogrEw==
+  dependencies:
+    "@dnd-kit/abstract" "^0.5.3"
+    "@dnd-kit/geometry" "^0.5.3"
+    tslib "^2.6.2"
+
+"@dnd-kit/dom@^0.5.3":
+  version "0.5.3"
+  resolved "https://registry.yarnpkg.com/@dnd-kit/dom/-/dom-0.5.3.tgz#64e9ac076f14a2cde3aa5e8d09486d0f1cc4346b"
+  integrity sha512-JJe+Qu/JmofGzHes3np91sQYwp5spvLcknjRkq+VO59JTqSnQNPXlhHXavRXTwQFabaaRyRzXyH/faAvubCNGw==
+  dependencies:
+    "@dnd-kit/abstract" "^0.5.3"
+    "@dnd-kit/collision" "^0.5.3"
+    "@dnd-kit/geometry" "^0.5.3"
+    "@dnd-kit/state" "^0.5.3"
+    tslib "^2.6.2"
+
+"@dnd-kit/geometry@^0.5.3":
+  version "0.5.3"
+  resolved "https://registry.yarnpkg.com/@dnd-kit/geometry/-/geometry-0.5.3.tgz#321915dc3e784af49e0e7cbca9710e4868df5845"
+  integrity sha512-U+zscNjoHfJ1xUV+XDGF89jPCoILLivWSb/U9mfM7h83f6o3X9AS9uIwG46bXUpCqPvlI/9JcOlyga5uvfyjgw==
+  dependencies:
+    "@dnd-kit/state" "^0.5.3"
+    tslib "^2.6.2"
+
+"@dnd-kit/react@^0.5.3":
+  version "0.5.3"
+  resolved "https://registry.yarnpkg.com/@dnd-kit/react/-/react-0.5.3.tgz#bade2c3fb91f06a3118f88228a6bf07f91b0feb0"
+  integrity sha512-BGn6bakgcRSoKMRQP8cRIGu59e5lGC3/sL0zVWmDMo/9CMPSxgjCcQltDn5TDTwAARnEbuwNEksor4rLtH/yEg==
+  dependencies:
+    "@dnd-kit/abstract" "^0.5.3"
+    "@dnd-kit/dom" "^0.5.3"
+    "@dnd-kit/state" "^0.5.3"
+    tslib "^2.6.2"
+
+"@dnd-kit/state@^0.5.3":
+  version "0.5.3"
+  resolved "https://registry.yarnpkg.com/@dnd-kit/state/-/state-0.5.3.tgz#eb60641264d51f4d06ad0d1787ec9c7c4e21a818"
+  integrity sha512-NJTQkBglAT/SXLc+IOLiKwNvsTrWmPG5AO+7Gn0F0n8XyVaf4VCbTCuPuU48sDBfcpg23O0tfGkfZNiZbYTvMw==
+  dependencies:
+    "@preact/signals-core" "^1.10.0"
+    tslib "^2.6.2"
+
 "@emnapi/core@1.10.0":
   version "1.10.0"
   resolved "https://registry.yarnpkg.com/@emnapi/core/-/core-1.10.0.tgz#380ccc8f2412ea22d1d972df7f8ee23a3b9c7467"
@@ -809,6 +864,11 @@
   version "1.11.1"
   resolved "https://registry.npmjs.org/@pandacss/is-valid-prop/-/is-valid-prop-1.11.1.tgz"
   integrity sha512-tvfThJmSw88Lgk5qVYzVckZ2FY8T376mGvP1cWUC5SR58AYm82ZKEFciDbGOQKcyN70rF9qqJBB5JVWgJo3JmA==
+
+"@preact/signals-core@^1.10.0":
+  version "1.14.5"
+  resolved "https://registry.yarnpkg.com/@preact/signals-core/-/signals-core-1.14.5.tgz#2bde5271088aac1c0d580770da1333502b70be9e"
+  integrity sha512-vcRv7Ityz5JVmeiVqIluLFzT/PDS/AlhHUpw3/aUWqcVUs6bDGIPXE/6RSC4evBNWYvnniozg5Syfj33al3gkg==
 
 "@rolldown/binding-android-arm64@1.0.1":
   version "1.0.1"
@@ -3099,7 +3159,7 @@ tslib@2.8.1, tslib@^2.0.1, tslib@^2.8.0:
   resolved "https://registry.npmjs.org/tslib/-/tslib-2.8.1.tgz"
   integrity sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==
 
-tslib@^2.4.0:
+tslib@^2.4.0, tslib@^2.6.2:
   version "2.9.1"
   resolved "https://registry.yarnpkg.com/tslib/-/tslib-2.9.1.tgz#8986213ba2f17f38ba39a7c43d0e565a9134ff5f"
   integrity sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==

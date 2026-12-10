@@ -121,6 +121,7 @@ test("disabled routes redirect even the configured user to the Dashboard", () =>
 for (const [sceneKey, root, destination, nestedPath, user] of [
   ["javaZone", "/javazone", routes.JAVAZONE.PROGRAM, routes.JAVAZONE.FAVORITES, null],
   ["meals", "/meals", routes.MEALS.PLANNER, routes.MEALS.RECIPES, { id: "owner", email: "" }],
+  ["chores", "/chores", routes.CHORES.CALENDAR, routes.CHORES.LIST, { id: "owner", email: "" }],
 ] as const) {
   test(`entering ${root} redirects to its default before rendering the scene`, () => {
     const navigation = loadNavigation("owner");
@@ -152,4 +153,12 @@ test("a section default redirect cannot bypass the parent access policy", () => 
       assert.equal(sceneGuardResult(navigation, navigation.sceneConfig.javaZone, user, pathname), "/");
     }
   }
+});
+
+test("the Statistics route inherits the Chores access policy", () => {
+  const navigation = loadNavigation("owner");
+  const scene = navigation.sceneConfig.chores;
+  assert.equal(sceneGuardResult(navigation, scene, { id: "owner", email: "" }, routes.CHORES.STATISTICS), "page");
+  assert.equal(sceneGuardResult(navigation, scene, { id: "another-user", email: "" }, routes.CHORES.STATISTICS), "/");
+  assert.equal(sceneGuardResult(navigation, scene, null, routes.CHORES.STATISTICS), "/");
 });

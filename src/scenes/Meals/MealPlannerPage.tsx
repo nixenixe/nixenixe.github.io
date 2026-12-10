@@ -2,8 +2,8 @@ import { Badge, Box, Button, Heading, HStack, IconButton, Popover, Portal, Separ
 import { toaster } from "@/components/ui/toaster-store";
 import moment from "moment";
 import { useEffect, useState } from "react";
-import { LuChevronLeft, LuChevronRight, LuTrash2 } from "react-icons/lu";
-import { WeekPicker } from "./WeekPicker";
+import { LuTrash2 } from "react-icons/lu";
+import { WeekNavigation } from "@/components/WeekNavigation";
 import { AddMealDialog } from "./AddMealDialog";
 import { ShoppingListPanel } from "./ShoppingListPanel";
 import { deleteMealPlanEntry, getMealPlan } from "./server";
@@ -67,38 +67,7 @@ export const MealPlannerPage = () => {
 
   return (
     <VStack align="stretch" gap="5">
-      <HStack justifyContent="center" gap="3" wrap="wrap">
-        <IconButton
-          type="button"
-          aria-label="Previous week"
-          title="Previous week"
-          variant="outline"
-          size="sm"
-          onClick={() => setWeekStart((start) => start.clone().subtract(1, "week"))}
-        >
-          <LuChevronLeft aria-hidden="true" />
-        </IconButton>
-        <WeekPicker weekStart={weekStart} onWeekChange={setWeekStart} />
-        <IconButton
-          type="button"
-          aria-label="Next week"
-          title="Next week"
-          variant="outline"
-          size="sm"
-          onClick={() => setWeekStart((start) => start.clone().add(1, "week"))}
-        >
-          <LuChevronRight aria-hidden="true" />
-        </IconButton>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={weekStart.isSame(today, "isoWeek")}
-          onClick={() => setWeekStart(moment().startOf("isoWeek"))}
-        >
-          This week
-        </Button>
-      </HStack>
+      <WeekNavigation weekStart={weekStart} onWeekChange={setWeekStart} />
       <Box display="grid" gridTemplateColumns={{ base: "minmax(0, 1fr)", xl: "minmax(0, 2fr) minmax(300px, 1fr)" }} gap="6" alignItems="start">
       <VStack align="stretch" gap="3" minW="0">
       {entries === "ERROR" && (

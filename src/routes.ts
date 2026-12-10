@@ -1,6 +1,12 @@
 export const routes = {
   HOME: "/",
   TODO: "/todo",
+  CHORES: {
+    ROOT: "/chores/*",
+    CALENDAR: "/chores/calendar",
+    LIST: "/chores/list",
+    STATISTICS: "/chores/statistics",
+  },
   PRODUCTS: "/products",
   WORKOUTS: "/workouts",
   MEALS: {

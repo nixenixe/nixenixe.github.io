@@ -2,7 +2,21 @@ import { supabase } from "@/supabaseClient";
 import type { FetchResult, FetchResultWithData } from "@/types";
 import type { Task, TodoSettings } from "./types";
 
+export async function cleanupExpiredChoreTodos(): Promise<
+  FetchResultWithData<number>
+> {
+  const { data, error } = await supabase.rpc("cleanup_expired_chore_todos");
+
+  if (error) {
+    return "ERROR";
+  }
+
+  return data as number;
+}
+
 export async function getTodos(): Promise<FetchResultWithData<Task[]>> {
+    await cleanupExpiredChoreTodos();
+
   const { data, error } = await supabase
     .from("todos")
     .select("*")
@@ -53,7 +67,9 @@ export async function deleteTodo(id: string): Promise<FetchResult> {
   return "SUCCESS";
 }
 
-export async function getTodoSettings(): Promise<FetchResultWithData<TodoSettings | null>> {
+export async function getTodoSettings(): Promise<
+  FetchResultWithData<TodoSettings | null>
+> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -75,7 +91,9 @@ export async function getTodoSettings(): Promise<FetchResultWithData<TodoSetting
   return data satisfies TodoSettings | null;
 }
 
-export async function saveTodoEndTime(endTime: string): Promise<FetchResultWithData<TodoSettings>> {
+export async function saveTodoEndTime(
+  endTime: string,
+): Promise<FetchResultWithData<TodoSettings>> {
   const {
     data: { user },
   } = await supabase.auth.getUser();

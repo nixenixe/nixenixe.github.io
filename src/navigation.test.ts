@@ -14,14 +14,17 @@ test("scene access and menu visibility respect the configured disabled and allow
   for (const user of [null, undefined, "ERROR", otherUser] as const) {
     assert.equal(canAccessScene(sceneConfig.javaZone, user), false);
     assert.equal(canAccessScene(sceneConfig.todo, user), false);
+    assert.equal(canAccessScene(sceneConfig.chores, user), false);
     assert.deepEqual(Array.from(getVisibleMenuItems(user), ({ label }) => label), ["Home"]);
   }
   assert.equal(canAccessScene(sceneConfig.profile, otherUser), true);
   assert.equal(canAccessScene(sceneConfig.profile, null), false);
   assert.deepEqual(
     Array.from(getVisibleMenuItems(owner), ({ label }) => label),
-    ["Home", "To-do", "Products", "Workouts", "Meals"],
+    ["Home", "To-do", "Chores", "Products", "Workouts", "Meals"],
   );
+  assert.equal(canAccessScene(sceneConfig.chores, owner), true);
+  assert.equal(getVisibleMenuItems(owner).find(({ label }) => label === "Chores")?.path, routes.CHORES.CALENDAR);
 });
 
 test("Home links to the dashboard and is only active at the root", () => {

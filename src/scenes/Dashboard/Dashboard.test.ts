@@ -10,8 +10,10 @@ import * as jsxRuntime from "react/jsx-runtime";
 import * as chakra from "@chakra-ui/react";
 import * as icons from "react-icons/lu";
 import ts from "typescript";
+import moment from "moment";
 import { routes } from "../../routes.ts";
 import type { Dashboard } from "./types.ts";
+import type { ChoreCalendarItem } from "../Chores/types.ts";
 import type { DashboardPage } from "./DashboardPage.tsx";
 import type { DashboardWidgets } from "./DashboardWidgets.tsx";
 import { loadNavigation } from "../../navigation.test-support.ts";
@@ -57,9 +59,22 @@ function loadWidgets(expanded = false) {
     "@/components/PageHeader": {
       PageHeader: ({ title }: { title: string }) => jsxRuntime.jsx("h1", { children: title }),
     },
+    "@/components/Message": load("../../components/Message.tsx", {
+      "@chakra-ui/react": chakra,
+      "react/jsx-runtime": jsxRuntime,
+    }),
+    "../Chores/ChoreCalendarCard": {
+      ChoreCalendarCard: ({ item, showDates, completionOnly }: {
+        item: ChoreCalendarItem; showDates?: boolean; completionOnly?: boolean;
+      }) => jsxRuntime.jsx("li", {
+        "data-occurrence-id": item.id, "data-show-dates": showDates, "data-completion-only": completionOnly,
+        children: item.chore.name,
+      }),
+    },
     "@/routes": { routes },
     "@/types": { UserContext: WidgetUserContext },
     "@/navigation": navigation,
+    moment,
   },
 );
 }
@@ -68,6 +83,10 @@ const { DashboardWidgets: Widgets } = loadWidgets();
 const { DashboardWidgets: ExpandedWidgets } = loadWidgets(true);
 
 function emptyDashboard(): Dashboard {
+  const summary = {
+    total: 0, completed: 0, remaining: 0, skipped: 0, vacation: 0,
+    completed_minutes: 0, remaining_minutes: 0, completion_percentage: null,
+  };
   return {
     date: "2026-12-08",
     week_start: "2026-12-07",
@@ -76,17 +95,35 @@ function emptyDashboard(): Dashboard {
     shopping_list: { total: 0, checked: 0, remaining: 0, items: [] },
     products: { threshold_days: 14, count: 0, running_low: [] },
     workouts: { count: 0, total_minutes: 0, distance_km: 0, elevation_m: 0 },
+    chores: {
+      today: { ...summary, date: "2026-12-08", items: [] },
+      week: { ...summary, week_start: "2026-12-07", week_end: "2026-12-13" },
+      overdue_this_week: { count: 0, remaining_minutes: 0, items: [] },
+      outstanding: { count: 0, remaining_minutes: 0, items: [] },
+    },
   };
 }
 
-function render(dashboard: Dashboard, expanded = false) {
+function render(dashboard: Dashboard, expanded = false, choresRefreshFailed = false) {
   const html = renderToStaticMarkup(jsxRuntime.jsx(chakra.ChakraProvider, {
     value: chakra.defaultSystem,
-    children: jsxRuntime.jsx(expanded ? ExpandedWidgets : Widgets, { dashboard }),
+    children: jsxRuntime.jsx(expanded ? ExpandedWidgets : Widgets, {
+      dashboard, onChoresChanged: () => {}, choresRefreshFailed,
+    }),
   }));
   const text = html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   return { html, text };
 }
+
+test("a failed refresh exposes the dashboard alert and Retry above the collapsed widgets", () => {
+  const { html } = render(emptyDashboard(), false, true);
+  const alert = html.match(/<div[^>]*role="alert"[^>]*>[\s\S]*?<\/button>/)?.[0];
+  assert.ok(alert);
+  assert.match(alert, /The displayed data may be out of date\./);
+  assert.match(alert, /<button[^>]*>Retry<\/button>/);
+  assert.ok(html.indexOf(alert) < html.indexOf('aria-label="Toggle To-do widget"'));
+  assert.ok(!render(emptyDashboard()).html.includes('role="alert"'));
+});
 
 test("widgets show returned summaries, details, zero quantities, and missing estimates", () => {
   const dashboard = emptyDashboard();
@@ -127,9 +164,29 @@ test("widgets show returned summaries, details, zero quantities, and missing est
   for (const href of [routes.TODO, routes.MEALS.PLANNER, routes.PRODUCTS, routes.WORKOUTS]) {
     assert.ok(html.includes(`href="${href}"`), `Missing navigation to ${href}`);
   }
-  assert.ok(html.includes(dashboard.date));
   assert.ok(html.includes(dashboard.week_start));
 });
+
+for (const [weekStart, weekEnd, weekNumber] of [
+  ["2026-12-07", "2026-12-13", 50],
+  ["2026-12-28", "2027-01-03", 53],
+  ["2024-12-30", "2025-01-05", 1],
+] as const) {
+  test(`dashboard heading shows ISO week ${weekNumber} and the full range starting ${weekStart}`, () => {
+    const dashboard = emptyDashboard();
+    dashboard.week_start = weekStart;
+    const { html, text } = render(dashboard);
+    const dates = [weekStart, weekEnd].map((date) =>
+      new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+        month: "short", day: "numeric", year: "numeric",
+      }),
+    );
+    assert.ok(text.includes(`Dashboard Week ${weekNumber} · ${dates[0]} - ${dates[1]}`));
+    assert.ok(html.includes(`dateTime="${weekStart}"`));
+    assert.ok(html.includes(`dateTime="${weekEnd}"`));
+    assert.ok(!text.includes("Week of"));
+  });
+}
 
 test("overdue product openings display the elapsed days rather than a negative countdown", () => {
   const dashboard = emptyDashboard();
@@ -147,7 +204,7 @@ test("widgets start collapsed with independent controls and accessible navigatio
   const { html, text } = render(emptyDashboard());
   const buttons = [...html.matchAll(/<button\b[^>]*>/g)].map(([button]) => button);
   const contentIds = new Set<string>();
-  for (const title of ["To-do", "Meals", "Shopping list", "Products", "Workouts"]) {
+  for (const title of ["To-do", "Chores", "Meals", "Shopping list", "Products", "Workouts"]) {
     const trigger = buttons.find((button) => button.includes(`aria-label="Toggle ${title} widget"`));
     assert.ok(trigger, `Missing toggle for ${title}`);
     assert.ok(trigger.includes('aria-expanded="false"'));
@@ -156,7 +213,7 @@ test("widgets start collapsed with independent controls and accessible navigatio
     contentIds.add(contentId);
     assert.ok(html.includes(`aria-label="Open ${title}"`));
   }
-  assert.equal(contentIds.size, 5);
+  assert.equal(contentIds.size, 6);
   assert.ok(!text.includes("No tasks yet."));
   assert.ok(text.includes("No meals planned for today."));
   assert.ok(!text.includes("No products running low."));
@@ -186,12 +243,13 @@ test("collapsed widgets keep summaries and today's meals while hiding their deta
 
 test("empty widgets explain their state without fake items or invalid totals", () => {
   const { html, text } = render(emptyDashboard(), true);
-  for (const title of ["To-do", "Meals", "Shopping list", "Products", "Workouts"]) {
+  for (const title of ["To-do", "Chores", "Meals", "Shopping list", "Products", "Workouts"]) {
     assert.ok(html.includes(`aria-label="Open ${title}"`));
     assert.ok(!text.includes(`Open ${title}`));
   }
   for (const expected of [
-    "No tasks yet.", "No meals planned for today.", "No upcoming meals planned.",
+    "No tasks yet.", "No chores scheduled for today.", "No overdue chores this week.",
+    "No outstanding chores from previous weeks.", "No meals planned for today.", "No upcoming meals planned.",
     "Nothing left to buy.", "No products running low.", "No workouts recorded for this week.",
     "0 min", "0 km", "0 m",
   ]) {
@@ -199,6 +257,49 @@ test("empty widgets explain their state without fake items or invalid totals", (
   }
   assert.ok(!text.includes("NaN"));
   assert.ok(!text.includes("undefined"));
+  assert.ok(!text.includes("null%"));
+});
+
+function choreOccurrence(id: string, name: string, date: string, status: ChoreCalendarItem["status"] = "PENDING"): ChoreCalendarItem {
+  return {
+    id, user_id: "owner", chore_id: "chore", schedule_rule_id: "rule", recurrence_type: "ONE_OFF", sequence_number: 1,
+    due_date: date, planned_date: date, completed_date: status === "COMPLETED" ? date : null, status,
+    sort_order: 0, created_at: "", updated_at: "", display_date: date, is_overdue: false, is_expired: false, is_vacation: false,
+    chore: {
+      id: "chore", user_id: "owner", name, category_id: null, description: null, duration_minutes: 15,
+      recurrence_type: "ONE_OFF", archived: false, created_at: "", updated_at: "",
+    },
+    category: null,
+    schedule_rule: {
+      id: "rule", user_id: "owner", chore_id: "chore", recurrence_type: "ONE_OFF", interval_value: null,
+      interval_unit: null, weekdays: [], start_date: date, effective_from: date, effective_until: null, created_at: "",
+    },
+  };
+}
+
+test("the chore widget shows backend counts and all three occurrence groups with calendar navigation", () => {
+  const dashboard = emptyDashboard();
+  Object.assign(dashboard.chores.today, {
+    total: 3, completed: 1, remaining: 2, remaining_minutes: 30, completion_percentage: 33.3,
+    items: [choreOccurrence("done", "Watered plants", dashboard.date, "COMPLETED")],
+  });
+  Object.assign(dashboard.chores.week, { completed: 3, remaining: 1, remaining_minutes: 15, completion_percentage: 75 });
+  dashboard.chores.overdue_this_week = {
+    count: 1, remaining_minutes: 15,
+    items: [choreOccurrence("overdue", "Clean stove", "2026-12-07")],
+  };
+  dashboard.chores.outstanding = {
+    count: 1, remaining_minutes: 25,
+    items: [choreOccurrence("outstanding", "Clean oven", "2026-11-30")],
+  };
+  assert.ok(render(dashboard).text.includes("2 remaining today"));
+  const { html, text } = render(dashboard, true);
+  for (const value of ["Watered plants", "75% complete", "Clean stove", "1 overdue", "Clean oven", "1 outstanding"]) {
+    assert.ok(text.includes(value), `Missing chore widget content: ${value}`);
+  }
+  assert.ok(html.includes(`href="${routes.CHORES.CALENDAR}"`));
+  assert.ok(html.includes('data-occurrence-id="done" data-completion-only="true"'));
+  assert.ok(html.includes('data-occurrence-id="outstanding" data-show-dates="true"'));
 });
 
 test("disabled scenes do not expose dashboard widgets or page links", () => {
@@ -327,4 +428,31 @@ test("rejected requests show an error and late results after unmount are ignored
   finish(emptyDashboard());
   await Promise.resolve();
   assert.equal(page.render().type, page.Spinner);
+});
+
+test("chore changes refresh in place, keep stale content on failure, and can retry", async () => {
+  const original = emptyDashboard();
+  const updated = emptyDashboard();
+  updated.chores.today.completed = 1;
+  const page = mountPage([Promise.resolve(original), Promise.resolve("ERROR"), Promise.resolve(updated)]);
+  page.render();
+  await Promise.resolve();
+  const widgetProps = () => {
+    const widget = page.render();
+    assert.equal(widget.type, Widgets);
+    assert.ok(isValidElement<Parameters<typeof Widgets>[0]>(widget));
+    return widget.props;
+  };
+  widgetProps().onChoresChanged();
+  assert.equal(widgetProps().dashboard, original);
+  assert.equal(widgetProps().choresRefreshing, true);
+  await Promise.resolve();
+  assert.equal(widgetProps().choresRefreshFailed, true);
+  assert.equal(widgetProps().dashboard, original);
+  widgetProps().onChoresChanged();
+  assert.equal(widgetProps().choresRefreshing, true);
+  await Promise.resolve();
+  assert.equal(widgetProps().dashboard, updated);
+  assert.equal(widgetProps().choresRefreshFailed, false);
+  assert.equal(page.calls(), 3);
 });

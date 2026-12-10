@@ -6,8 +6,11 @@ import { Message } from "./components/Message";
 import { Toaster } from "./components/ui/toaster";
 import { Router } from "./Router";
 import { useUserSession } from "./useUserSession";
+import { useMatch } from "react-router-dom";
+import { routes } from "./routes";
 
 function App() {
+  const isChoreCalendar = useMatch(routes.CHORES.CALENDAR) !== null;
   const { user, profile, authLoading, getProfileInfo, getUserInfo, retryAuth } = useUserSession();
 
   const getContent = () => {
@@ -49,13 +52,26 @@ function App() {
         Skip to content
       </Link>
       <Menu />
-      <Box as="main" id="main-content" tabIndex={-1} padding={{ base: "4", md: "8" }} maxW="1600px" mx="auto" w="full" flex="1" minW="0" _focus={{ outline: "none" }}>
+      <Box
+        as="main"
+        id="main-content"
+        tabIndex={-1}
+        padding={isChoreCalendar ? { base: "4", md: "5" } : { base: "4", md: "8" }}
+        maxW={isChoreCalendar ? "none" : "1600px"}
+        mx="auto"
+        w="full"
+        flex="1"
+        minW="0"
+        display="flex"
+        flexDirection="column"
+        _focus={{ outline: "none" }}
+      >
         {getContent()}
       </Box>
       <Box
         as="footer"
         textAlign="center"
-        padding={{ base: "4", md: "6" }}
+        padding={isChoreCalendar ? "3" : { base: "4", md: "6" }}
         color="fg.muted"
         borderTopWidth="1px"
         borderColor="border.muted"

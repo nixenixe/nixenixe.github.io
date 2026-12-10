@@ -1,0 +1,487 @@
+import { toaster } from "@/components/ui/toaster-store";
+import { Badge, Box, Button, DatePicker, Heading, HStack, Icon, IconButton, parseDate, Popover, Portal, Text, VStack, type DateValue } from "@chakra-ui/react";
+import { PointerSensor } from "@dnd-kit/react";
+import { useSortable } from "@dnd-kit/react/sortable";
+import moment from "moment";
+import { useState, type ReactNode } from "react";
+import { LuCalendarClock, LuCalendarDays, LuCheck, LuEllipsis, LuGripVertical, LuPin, LuRepeat, LuSkipForward, LuUndo2 } from "react-icons/lu";
+import { completeChore, rescheduleChore, skipChore, undoChoreCompletion, undoChoreSkip, updateChoreCompletionDate } from "./server";
+import { recurrenceLabels, type ChoreCalendarItem } from "./types";
+
+const recurrenceIcons = {
+  FIXED: LuCalendarDays,
+  COMPLETION_BASED: LuRepeat,
+  ONE_OFF: LuPin,
+};
+
+function SortableCard({ item, index, disabled, dragOnly, children }: {
+  item: ChoreCalendarItem;
+  index: number;
+  disabled: boolean;
+  dragOnly: boolean;
+  children: (sorting: ReturnType<typeof useSortable>) => ReactNode;
+}) {
+  const sorting = useSortable({
+    id: item.id,
+    index,
+    group: item.display_date,
+    data: { date: item.display_date },
+    type: "chore-occurrence",
+    accept: "chore-occurrence",
+    disabled: dragOnly ? { draggable: disabled, droppable: true } : disabled,
+    sensors: [PointerSensor],
+    // Apply ordering after drop so resolved cards keep their positions.
+    plugins: [],
+  });
+  return children(sorting);
+}
+
+export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled = false, showDates = false, completionOnly = false, sortableIndex, onReorder, onMoveDay, onMoveToToday }: {
+  item: ChoreCalendarItem;
+  categoryColor?: string;
+  onCompleted: () => void;
+  disabled?: boolean;
+  showDates?: boolean;
+  completionOnly?: boolean;
+  sortableIndex?: number;
+  onReorder?: (direction: -1 | 1) => void;
+  onMoveDay?: (direction: -1 | 1) => void;
+  onMoveToToday?: () => void;
+}) => {
+  const [pendingAction, setPendingAction] = useState<"save" | "undo" | "skip" | "reschedule" | null>(null);
+  const isSaving = pendingAction !== null || disabled;
+  const [open, setOpen] = useState(false);
+  const [skipOpen, setSkipOpen] = useState(false);
+  const today = moment().format("YYYY-MM-DD");
+  const isCompleted = item.status === "COMPLETED";
+  const isSkipped = item.status === "SKIPPED";
+  const defaultCompletionDate = isCompleted ? item.completed_date ?? "" : today;
+  const [completionDate, setCompletionDate] = useState(defaultCompletionDate);
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [plannedDate, setPlannedDate] = useState(item.planned_date);
+  const isFuture = item.display_date > today;
+  const fixedWeekStart = moment(item.due_date, "YYYY-MM-DD").startOf("isoWeek").format("YYYY-MM-DD");
+  const fixedWeekEnd = moment(item.due_date, "YYYY-MM-DD").endOf("isoWeek").format("YYYY-MM-DD");
+  const isOutsideFixedWeek = (date: string) => item.recurrence_type === "FIXED"
+    && (date < fixedWeekStart || date > fixedWeekEnd);
+  const isValidCompletionDate = (date: string) => moment(date, "YYYY-MM-DD", true).isValid()
+    && date <= today && !isOutsideFixedWeek(date);
+  const canConfirm = isValidCompletionDate(completionDate);
+  const hasValidPlannedDate = moment(plannedDate, "YYYY-MM-DD", true).isValid();
+  const canReschedule = hasValidPlannedDate && plannedDate !== item.planned_date;
+  const RecurrenceIcon = recurrenceIcons[item.recurrence_type];
+
+  const onComplete = async (date: string) => {
+    if (!isValidCompletionDate(date)) {
+      toaster.create({ title: "Choose a valid completion date on or before today, within the original week for fixed chores.", type: "error" });
+      return;
+    }
+    setPendingAction("save");
+    try {
+      const save = isCompleted ? updateChoreCompletionDate : completeChore;
+      const result = await save(item.id, date).catch(() => "ERROR" as const);
+      if (result === "ERROR") {
+        toaster.create({
+          title: isCompleted ? "Couldn't update completion date. Please try again later." : "Couldn't complete chore. Please try again later.",
+          type: "error",
+        });
+        return;
+      }
+      setOpen(false);
+      toaster.create({
+        title: isCompleted ? "Completion date updated successfully." : "Chore completed successfully.",
+        type: "success",
+      });
+      onCompleted();
+    } finally {
+      setPendingAction(null);
+    }
+  };
+
+  const onUndo = async () => {
+    setPendingAction("undo");
+    try {
+      const result = await undoChoreCompletion(item.id).catch(() => "ERROR" as const);
+      if (result === "ERROR") {
+        toaster.create({ title: "Couldn't undo completion. Please try again later.", type: "error" });
+        return;
+      }
+      setOpen(false);
+      toaster.create({ title: "Completion undone successfully.", type: "success" });
+      onCompleted();
+    } finally {
+      setPendingAction(null);
+    }
+  };
+
+  const onReschedule = async () => {
+    if (!canReschedule) {
+      toaster.create({
+        title: "Choose a valid, different planned date.",
+        type: "error",
+      });
+      return;
+    }
+    setPendingAction("reschedule");
+    try {
+      const result = await rescheduleChore(item.id, plannedDate).catch(() => "ERROR" as const);
+      if (result === "ERROR") {
+        toaster.create({ title: "Couldn't reschedule chore. Please try again.", type: "error" });
+        return;
+      }
+      setRescheduleOpen(false);
+      toaster.create({ title: "Chore rescheduled successfully.", type: "success" });
+      onCompleted();
+    } finally {
+      setPendingAction(null);
+    }
+  };
+
+  const completeButton = (
+    <IconButton
+      type="button"
+      variant="ghost"
+      size="xs"
+      boxSize="8"
+      minW="8"
+      padding="0"
+      flexShrink="0"
+      aria-label={isCompleted ? `Completion actions for ${item.chore.name}` : `Mark ${item.chore.name} as done`}
+      title={isCompleted ? "Undo completion or change date" : isFuture ? "Choose completion date" : `Mark done on ${item.display_date}`}
+      loading={pendingAction === "save" || pendingAction === "undo"}
+      disabled={isSaving}
+      onClick={isCompleted || isFuture ? undefined : () => onComplete(item.display_date)}
+    >
+      {isCompleted ? <LuEllipsis aria-hidden="true" /> : <LuCheck aria-hidden="true" />}
+    </IconButton>
+  );
+
+  const onSkip = async () => {
+    setPendingAction("skip");
+    try {
+      const update = isSkipped ? undoChoreSkip : skipChore;
+      const result = await update(item.id).catch(() => "ERROR" as const);
+      if (result === "ERROR") {
+        toaster.create({
+          title: isSkipped ? "Couldn't undo skip. Please try again later." : "Couldn't skip chore. Please try again later.",
+          type: "error",
+        });
+        return;
+      }
+      setOpen(false);
+      setSkipOpen(false);
+      toaster.create({ title: isSkipped ? "Skip undone successfully." : "Chore skipped successfully.", type: "success" });
+      onCompleted();
+    } finally {
+      setPendingAction(null);
+    }
+  };
+
+  const skipButton = (
+    <IconButton
+      type="button"
+      variant="ghost"
+      size="xs"
+      boxSize="8"
+      minW="8"
+      padding="0"
+      flexShrink="0"
+      aria-label={isSkipped ? `Undo skip for ${item.chore.name}` : `Skip ${item.chore.name}`}
+      title={isSkipped ? "Undo skip" : "Skip chore"}
+      loading={pendingAction === "skip"}
+      disabled={isSaving}
+    >
+      {isSkipped ? <LuUndo2 aria-hidden="true" /> : <LuSkipForward aria-hidden="true" />}
+    </IconButton>
+  );
+
+  const renderCard = (sorting?: ReturnType<typeof useSortable>) => (
+    <Box
+      as="li"
+      ref={sorting?.ref}
+      position="relative"
+      data-occurrence-id={item.id}
+      aria-label={item.category ? `${item.chore.name}, category: ${item.category.name}` : item.chore.name}
+      title={item.category?.name ?? "No category"}
+      borderWidth="1px"
+      borderLeftWidth="4px"
+      borderLeftColor={categoryColor ?? "border"}
+      borderRadius="md"
+      padding="2"
+      backgroundColor="bg.panel"
+      outline={sorting?.isDropTarget && !sorting.isDragSource ? "2px solid" : undefined}
+      outlineColor="colorPalette.focusRing"
+      opacity={item.status !== "PENDING" || item.is_vacation ? 0.6 : 1}
+      overflowWrap="anywhere"
+    >
+      {sorting && (
+        <IconButton
+          ref={sorting.handleRef}
+          type="button"
+          variant="ghost"
+          size="xs"
+          position="absolute"
+          top="1"
+          right="1"
+          boxSize="6"
+          minW="6"
+          padding="0"
+          color="fg.muted"
+          _icon={{ boxSize: "3" }}
+          cursor={isSaving ? "default" : "grab"}
+          touchAction="none"
+          aria-label={onMoveToToday ? `Move ${item.chore.name} into this week` : `Reorder ${item.chore.name}`}
+          aria-keyshortcuts={onMoveToToday ? "Enter" : "ArrowUp ArrowDown ArrowLeft ArrowRight"}
+          title={onMoveToToday
+            ? "Drag into this week's calendar, or press Enter to move to today."
+            : "Drag to reorder or change day. Use up/down keys to reorder and left/right keys to change day."}
+          disabled={isSaving}
+          onKeyDown={(event) => {
+            if (!isSaving && onMoveToToday && event.key === "Enter") {
+              event.preventDefault();
+              onMoveToToday();
+            } else if (!isSaving && !onMoveToToday && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+              event.preventDefault();
+              onReorder?.(event.key === "ArrowUp" ? -1 : 1);
+            } else if (!isSaving && !onMoveToToday && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+              event.preventDefault();
+              onMoveDay?.(event.key === "ArrowLeft" ? -1 : 1);
+            }
+          }}
+        >
+          <LuGripVertical aria-hidden="true" />
+        </IconButton>
+      )}
+      <VStack align="stretch" gap="1">
+        <Heading as="h3" size="sm" display="flex" alignItems="start" gap="1" minW="0" paddingEnd={sorting ? "6" : undefined}>
+          <Icon
+            asChild
+            boxSize="4"
+            flexShrink="0"
+            marginTop="0.5"
+            color="fg.muted"
+            role="img"
+            aria-hidden={false}
+            aria-label={recurrenceLabels[item.recurrence_type]}
+          >
+            <RecurrenceIcon title={recurrenceLabels[item.recurrence_type]} />
+          </Icon>
+          <span>{item.chore.name}</span>
+        </Heading>
+        <Text fontSize="xs" color="fg.muted">{item.chore.duration_minutes} min</Text>
+        {showDates && (
+          <VStack align="stretch" gap="1" fontSize="xs" color="fg.muted">
+            <Text>Due: <time dateTime={item.due_date}>{moment(item.due_date, "YYYY-MM-DD").format("D MMM YYYY")}</time></Text>
+            <Text>Planned: <time dateTime={item.planned_date}>{moment(item.planned_date, "YYYY-MM-DD").format("D MMM YYYY")}</time></Text>
+          </VStack>
+        )}
+        <HStack gap="1" wrap="wrap">
+          {item.status === "COMPLETED" && <Badge colorPalette="green">Completed</Badge>}
+          {item.status === "SKIPPED" && <Badge>Skipped</Badge>}
+          {item.is_expired
+            ? <Badge colorPalette="orange">Expired</Badge>
+            : item.is_overdue && <Badge colorPalette="orange">Overdue</Badge>}
+          {item.is_vacation && <Badge>Vacation</Badge>}
+          {item.planned_date !== item.due_date && <Badge>Rescheduled</Badge>}
+        </HStack>
+        <HStack justifyContent="end" gap="1" wrap="wrap">
+          {!completionOnly && item.status === "PENDING" && item.recurrence_type !== "FIXED" && (
+            <DatePicker.Root
+              width="max-content"
+              flexShrink="0"
+              open={rescheduleOpen}
+              onOpenChange={({ open }) => {
+                if (!isSaving) {
+                  if (open) {
+                    setPlannedDate(item.planned_date);
+                    setOpen(false);
+                    setSkipOpen(false);
+                  }
+                  setRescheduleOpen(open);
+                }
+              }}
+              value={hasValidPlannedDate ? [parseDate(plannedDate)] : []}
+              onValueChange={({ value }) => setPlannedDate(value[0]?.toString() ?? "")}
+              defaultFocusedValue={parseDate(hasValidPlannedDate ? plannedDate : item.due_date)}
+              closeOnSelect={false}
+              disabled={isSaving}
+              startOfWeek={1}
+              locale="en-GB"
+              positioning={{ placement: "bottom-end", strategy: "fixed", hideWhenDetached: true }}
+              lazyMount
+              unmountOnExit
+            >
+              <DatePicker.Control>
+                <DatePicker.Trigger asChild boxSize="8" minW="8" padding="0" flexShrink="0">
+                  <IconButton
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    boxSize="8"
+                    minW="8"
+                    padding="0"
+                    flexShrink="0"
+                    aria-label={`Reschedule ${item.chore.name}`}
+                    title="Reschedule chore"
+                    loading={pendingAction === "reschedule"}
+                    disabled={isSaving}
+                  >
+                    <LuCalendarClock aria-hidden="true" />
+                  </IconButton>
+                </DatePicker.Trigger>
+              </DatePicker.Control>
+              <Portal>
+                <DatePicker.Positioner>
+                  <DatePicker.Content aria-label={`Reschedule date for ${item.chore.name}`}>
+                    <Heading as="h4" size="sm">Reschedule chore</Heading>
+                    <Text fontSize="sm">Choose a new planned date. The original due date stays unchanged.</Text>
+                    <DatePicker.View view="day">
+                      <DatePicker.Header />
+                      <DatePicker.DayTable />
+                    </DatePicker.View>
+                    <DatePicker.View view="month">
+                      <DatePicker.Header />
+                      <DatePicker.MonthTable />
+                    </DatePicker.View>
+                    <DatePicker.View view="year">
+                      <DatePicker.Header />
+                      <DatePicker.YearTable />
+                    </DatePicker.View>
+                    <HStack justifyContent="end" marginTop="3">
+                      <Button type="button" variant="outline" size="sm" disabled={isSaving} onClick={() => setRescheduleOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button type="button" size="sm" loading={pendingAction === "reschedule"} disabled={isSaving || !canReschedule} onClick={onReschedule}>
+                        Confirm
+                      </Button>
+                    </HStack>
+                  </DatePicker.Content>
+                </DatePicker.Positioner>
+              </Portal>
+            </DatePicker.Root>
+          )}
+          {!completionOnly && item.recurrence_type !== "ONE_OFF" && (item.status === "PENDING" || isSkipped) && (
+            <Popover.Root
+              open={skipOpen}
+              onOpenChange={({ open }) => {
+                if (!isSaving) {
+                  if (open) setRescheduleOpen(false);
+                  setSkipOpen(open);
+                }
+              }}
+              positioning={{ placement: "bottom-end", strategy: "fixed", hideWhenDetached: true }}
+              closeOnEscape={!isSaving}
+              closeOnInteractOutside={!isSaving}
+              lazyMount
+              unmountOnExit
+            >
+              <Popover.Trigger asChild>{skipButton}</Popover.Trigger>
+              <Portal>
+                <Popover.Positioner>
+                  <Popover.Content>
+                    <Popover.Arrow />
+                    <Popover.Body>
+                      <Popover.Title fontWeight="bold">{isSkipped ? "Undo skip?" : "Skip chore?"}</Popover.Title>
+                      <Popover.Description>
+                        {isSkipped ? `Restore "${item.chore.name}" as unfinished?` : `Skip "${item.chore.name}"?`}
+                        {item.recurrence_type === "COMPLETION_BASED" && (isSkipped
+                          ? " This removes the successor occurrence generated by this skip, including any rescheduling."
+                          : " The next occurrence will be scheduled from this chore's planned date.")}
+                      </Popover.Description>
+                      <HStack justifyContent="end" marginTop="4">
+                        <Button type="button" variant="outline" size="sm" disabled={isSaving} onClick={() => setSkipOpen(false)}>
+                          Cancel
+                        </Button>
+                        <Button type="button" size="sm" loading={pendingAction === "skip"} disabled={isSaving} onClick={onSkip}>
+                          {isSkipped ? "Undo skip" : "Skip chore"}
+                        </Button>
+                      </HStack>
+                    </Popover.Body>
+                  </Popover.Content>
+                </Popover.Positioner>
+              </Portal>
+            </Popover.Root>
+          )}
+          {(item.status === "PENDING" || isCompleted) && (isFuture || isCompleted ? (
+            <DatePicker.Root
+              width="max-content"
+              flexShrink="0"
+              open={open}
+              onOpenChange={({ open }) => {
+                if (!isSaving) {
+                  if (open) {
+                    setCompletionDate(defaultCompletionDate);
+                    setRescheduleOpen(false);
+                  }
+                  setOpen(open);
+                }
+              }}
+              value={canConfirm ? [parseDate(completionDate)] : []}
+              onValueChange={({ value }) => setCompletionDate(value[0]?.toString() ?? "")}
+              max={parseDate(today)}
+              isDateUnavailable={(date: DateValue) => isOutsideFixedWeek(date.toString())}
+              defaultFocusedValue={parseDate(canConfirm ? completionDate : today)}
+              closeOnSelect={false}
+              disabled={isSaving}
+              startOfWeek={1}
+              locale="en-GB"
+              positioning={{ placement: "bottom-end", strategy: "fixed", hideWhenDetached: true }}
+              lazyMount
+              unmountOnExit
+            >
+              <DatePicker.Control>
+                <DatePicker.Trigger asChild boxSize="8" minW="8" padding="0" flexShrink="0">
+                  {completeButton}
+                </DatePicker.Trigger>
+              </DatePicker.Control>
+              <Portal>
+                <DatePicker.Positioner>
+                  <DatePicker.Content aria-label={`Completion date for ${item.chore.name}`}>
+                    <Heading as="h4" size="sm">{isCompleted ? "Edit completion" : "Completion date"}</Heading>
+                    <Text fontSize="sm">Choose today or an earlier date.</Text>
+                    {item.recurrence_type === "FIXED" && (
+                      <Text fontSize="xs" color="fg.muted">
+                        Fixed chores must be completed between {fixedWeekStart} and {fixedWeekEnd}.
+                      </Text>
+                    )}
+                    <DatePicker.View view="day">
+                      <DatePicker.Header />
+                      <DatePicker.DayTable />
+                    </DatePicker.View>
+                    <DatePicker.View view="month">
+                      <DatePicker.Header />
+                      <DatePicker.MonthTable />
+                    </DatePicker.View>
+                    <DatePicker.View view="year">
+                      <DatePicker.Header />
+                      <DatePicker.YearTable />
+                    </DatePicker.View>
+                    {isCompleted && (
+                      <Button type="button" variant="outline" size="sm" width="full" marginTop="3" loading={pendingAction === "undo"} disabled={isSaving} onClick={onUndo}>
+                        Undo completion
+                      </Button>
+                    )}
+                    <HStack justifyContent="end" marginTop="3">
+                      <Button type="button" variant="outline" size="sm" disabled={isSaving} onClick={() => setOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button type="button" size="sm" loading={pendingAction === "save"} disabled={isSaving || !canConfirm} onClick={() => onComplete(completionDate)}>
+                        {isCompleted ? "Save date" : "Confirm"}
+                      </Button>
+                    </HStack>
+                  </DatePicker.Content>
+                </DatePicker.Positioner>
+              </Portal>
+            </DatePicker.Root>
+          ) : completeButton)}
+        </HStack>
+      </VStack>
+    </Box>
+  );
+
+  return sortableIndex !== undefined && item.status === "PENDING" ? (
+    <SortableCard item={item} index={sortableIndex} disabled={isSaving} dragOnly={onMoveToToday !== undefined}>
+      {renderCard}
+    </SortableCard>
+  ) : renderCard();
+};

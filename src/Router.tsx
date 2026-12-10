@@ -10,6 +10,7 @@ const Profile = lazy(() => import("./scenes/Profile").then(({ Profile }) => ({ d
 const EmailConfirmationPage = lazy(() => import("./scenes/EmailConfirmation/EmailConfirmationPage").then(({ EmailConfirmationPage }) => ({ default: EmailConfirmationPage })));
 const SignupPage = lazy(() => import("./scenes/Signup/Signup").then(({ SignupPage }) => ({ default: SignupPage })));
 const Todo = lazy(() => import("./scenes/Todo").then(({ Todo }) => ({ default: Todo })));
+const ChoresPage = lazy(() => import("./scenes/Chores/ChoresPage").then(({ ChoresPage }) => ({ default: ChoresPage })));
 const DashboardPage = lazy(() => import("./scenes/Dashboard/DashboardPage").then(({ DashboardPage }) => ({ default: DashboardPage })));
 const LoginPage = lazy(() => import("./scenes/Login/LoginPage").then(({ LoginPage }) => ({ default: LoginPage })));
 const SignupSuccess = lazy(() => import("./scenes/Signup/SignupSuccess").then(({ SignupSuccess }) => ({ default: SignupSuccess })));
@@ -22,6 +23,7 @@ const Meals = lazy(() => import("./scenes/Meals").then(({ Meals }) => ({ default
 
 const sceneRoutes = [
   { scene: sceneConfig.todo, Component: Todo },
+  { scene: sceneConfig.chores, Component: ChoresPage },
   { scene: sceneConfig.javaZone, Component: JavaZone },
   { scene: sceneConfig.products, Component: Products },
   { scene: sceneConfig.workouts, Component: Workouts },

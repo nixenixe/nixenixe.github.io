@@ -19,6 +19,7 @@ const code = ts.transpileModule(
 
 const DashboardPage = () => null;
 const Todo = () => null;
+const ChoresPage = () => null;
 const PrivateRoute = () => null;
 const Navigate = () => null;
 const navigation = loadNavigation("owner");
@@ -42,6 +43,7 @@ const modules: Record<string, unknown> = {
   "./components/RouteBoundary": { RouteBoundary: () => null },
   "./scenes/Dashboard/DashboardPage": { DashboardPage },
   "./scenes/Todo": { Todo },
+  "./scenes/Chores/ChoresPage": { ChoresPage },
 };
 const exports: { Router?: typeof Router } = {};
 runInNewContext(code, {
@@ -106,6 +108,7 @@ test("all configured scenes, including public ones, use the shared route guard",
 for (const [file, name] of [
   ["./scenes/Meals/MealsRouter.tsx", "MealsRouter"],
   ["./scenes/JavaZone/JavaZoneRouter.tsx", "JavaZoneRouter"],
+  ["./scenes/Chores/ChoresRouter.tsx", "ChoresRouter"],
 ] as const) {
   test(`${name} redirects unknown paths home`, () => {
     const exports: Record<string, (props: { sessions: [] }) => ReactNode> = {};
@@ -142,6 +145,7 @@ for (const [file, name] of [
 for (const [path, page, restricted] of [
   ["/", DashboardPage, false],
   ["/todo", Todo, true],
+  [routes.CHORES.ROOT, ChoresPage, true],
 ] as const) {
   test(`${path} loads the correct page with ${restricted ? "restricted" : "dashboard-managed"} access`, async () => {
     const route = Children.toArray(children(children(Component()))).find(

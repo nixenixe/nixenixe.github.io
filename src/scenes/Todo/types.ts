@@ -6,6 +6,7 @@ export interface Task {
   duration_minutes: number;
   created_at: string;
   updated_at: string;
+  chore_occurrence_id: string | null;
 }
 
 export interface SortType {

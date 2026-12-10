@@ -1,3 +1,5 @@
+import type { ChoreCalendarItem } from "../Chores/types";
+
 export type DashboardTodo = {
   id: string;
   title: string;
@@ -57,6 +59,8 @@ export type Dashboard = {
     distance_km: number;
     elevation_m: number;
   };
+
+  chores: ChoreDashboard;
 };
 
 export type DashboardProduct = {
@@ -67,4 +71,42 @@ export type DashboardProduct = {
   average_lifetime: number | null;
   days_until_next_opening: number;
   brand: string | null;
+};
+
+export type ChoreDashboardSummary = {
+  total: number;
+  completed: number;
+  remaining: number;
+  skipped: number;
+  vacation: number;
+
+  completed_minutes: number;
+  remaining_minutes: number;
+
+  completion_percentage: number | null;
+};
+
+export type ChoreDashboardToday =
+  ChoreDashboardSummary & {
+    date: string;
+    items: ChoreCalendarItem[];
+  };
+
+export type ChoreDashboardWeek =
+  ChoreDashboardSummary & {
+    week_start: string;
+    week_end: string;
+  };
+
+export type ChoreDashboardOutstanding = {
+  count: number;
+  remaining_minutes: number;
+  items: ChoreCalendarItem[];
+};
+
+export type ChoreDashboard = {
+  today: ChoreDashboardToday;
+  week: ChoreDashboardWeek;
+  overdue_this_week: ChoreDashboardOutstanding;
+  outstanding: ChoreDashboardOutstanding;
 };

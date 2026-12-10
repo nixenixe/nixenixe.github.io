@@ -1,5 +1,5 @@
 import type { IconType } from "react-icons";
-import { LuDumbbell, LuHouse, LuListChecks, LuPackage, LuUtensils } from "react-icons/lu";
+import { LuDumbbell, LuHouse, LuListChecks, LuPackage, LuSprayCan, LuUtensils } from "react-icons/lu";
 import { matchPath } from "react-router-dom";
 import { canAccess, type AccessPolicy, type AccessUser } from "./access";
 import { routes } from "./routes";
@@ -22,6 +22,16 @@ export const sceneConfig = {
   todo: {
     path: routes.TODO, enabled: true, access: "allowed-user",
     menu: { enabled: true, label: "To-do", icon: LuListChecks, to: routes.TODO },
+  },
+  chores: {
+    path: routes.CHORES.ROOT, enabled: true, access: "allowed-user",
+    defaultPath: routes.CHORES.CALENDAR,
+    menu: { enabled: true, label: "Chores", icon: LuSprayCan, to: routes.CHORES.CALENDAR },
+    children: [
+      { path: routes.CHORES.CALENDAR, enabled: true, access: "allowed-user" },
+      { path: routes.CHORES.LIST, enabled: true, access: "allowed-user" },
+      { path: routes.CHORES.STATISTICS, enabled: true, access: "allowed-user" },
+    ],
   },
   javaZone: {
     path: routes.JAVAZONE.ROOT, enabled: false, access: "public",
