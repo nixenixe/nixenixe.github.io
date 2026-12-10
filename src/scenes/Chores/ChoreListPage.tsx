@@ -141,12 +141,12 @@ export const ChoreListPage = () => {
           >
             <VStack align="stretch" gap="3">
               <HStack justifyContent="space-between" align="start" gap="2">
-                <Heading as="h2" size="md" display="flex" alignItems="start" gap="1" minW="0">
+                <Heading as="h2" size="md" display="flex" alignItems="start" gap="2" minW="0">
                   <Icon
                     as={recurrenceIcons[chore.recurrence_type]}
                     boxSize="4"
                     flexShrink="0"
-                    marginTop="0.5"
+                    marginTop="1"
                     color="fg.muted"
                     aria-hidden="true"
                   />
