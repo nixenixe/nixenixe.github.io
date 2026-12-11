@@ -328,7 +328,6 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
                 <DatePicker.Positioner>
                   <DatePicker.Content aria-label={`Reschedule date for ${item.chore.name}`}>
                     <Heading as="h4" size="sm">Reschedule chore</Heading>
-                    <Text fontSize="sm">Choose a new planned date. The original due date stays unchanged.</Text>
                     <DatePicker.View view="day">
                       <DatePicker.Header />
                       <DatePicker.DayTable />
@@ -342,6 +341,23 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
                       <DatePicker.YearTable />
                     </DatePicker.View>
                     <HStack justifyContent="end" marginTop="3">
+                      <DatePicker.Context>
+                        {(calendar) => (
+                          <Button
+                            type="button"
+                            variant="subtle"
+                            size="sm"
+                            marginEnd="auto"
+                            disabled={isSaving}
+                            onClick={() => {
+                              calendar.setView("day");
+                              calendar.setFocusedValue(parseDate(moment().format("YYYY-MM-DD")));
+                            }}
+                          >
+                            Today
+                          </Button>
+                        )}
+                      </DatePicker.Context>
                       <Button type="button" variant="outline" size="sm" disabled={isSaving} onClick={() => setRescheduleOpen(false)}>
                         Cancel
                       </Button>

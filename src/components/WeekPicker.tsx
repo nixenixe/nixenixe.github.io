@@ -48,6 +48,7 @@ export const WeekPicker = ({ weekStart, onWeekChange }: WeekPickerProps) => {
             variant="ghost"
             size="sm"
             minW="max-content"
+            borderRadius="md"
             title="Select week"
             aria-label={`Select week, current week ${weekStart.isoWeek()} of ${weekStart.isoWeekYear()}`}
           >

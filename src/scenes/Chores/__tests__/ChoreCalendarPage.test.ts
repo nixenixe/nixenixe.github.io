@@ -1487,6 +1487,35 @@ test("rescheduling requires confirmation, prefills the planned date and resets a
   assert.deepEqual(card.reschedules, []);
 });
 
+test("the reschedule Today button returns to the current day without changing the selected date", () => {
+  const chore = { ...item("reschedule", "2027-01-15"), recurrence_type: "ONE_OFF" as const };
+  const card = mountCard(chore);
+  card.openReschedule();
+  card.selectPlannedDate("2027-01-20");
+
+  const context: ReactElement<{ children?: unknown }> | undefined = elements(card.reschedulePicker()).find(
+    (element) => element.type === chakra.DatePicker.Context,
+  );
+  const renderToday = context?.props.children;
+  assert.ok(typeof renderToday === "function");
+  let view = "year";
+  let focusedDate = "2027-01-20";
+  const [button] = elements(renderToday({
+    setView: (nextView: string) => { view = nextView; },
+    setFocusedValue: (date: chakra.DateValue) => { focusedDate = date.toString(); },
+  }));
+  assert.equal(button?.props.children, "Today");
+  const onClick = button?.props.onClick;
+  assert.ok(typeof onClick === "function");
+  onClick();
+
+  assert.equal(view, "day");
+  assert.equal(focusedDate, "2026-12-10");
+  assert.equal(String((card.reschedulePicker()?.props.value as chakra.DateValue[])[0]), "2027-01-20");
+  assert.equal(card.reschedulePicker()?.props.open, true);
+  assert.deepEqual(card.reschedules, []);
+});
+
 test("only pending non-fixed chores have a reschedule button that supports cross-week dates", async () => {
   for (const [recurrence_type, date] of [
     ["COMPLETION_BASED", "2027-01-15"],
