@@ -50,6 +50,7 @@ import type {
   ChoreWeek,
 } from "./types";
 import { AddChoreDialog } from "./AddChoreDialog";
+import { AddNoteDialog } from "./AddNoteDialog";
 
 type ChoreDropPreview = { date: string; height: number } & (
   | { kind: "reorder"; from: number; to: number }
@@ -339,7 +340,13 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
     if (source.initialGroup !== date) {
       setDropPreview({ kind: "append", date, height });
     } else if (isSortable(target) && source.initialIndex !== target.index) {
-      setDropPreview({ kind: "reorder", date, height, from: source.initialIndex, to: target.index });
+      setDropPreview({
+        kind: "reorder",
+        date,
+        height,
+        from: source.initialIndex,
+        to: target.index,
+      });
     } else {
       setDropPreview(null);
     }
@@ -560,17 +567,26 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
                     ({ start_date, end_date }) =>
                       start_date <= date && date <= end_date,
                   );
+                const note = result?.notes.find((note) => note.date === date);
                 const dayItems = itemsByDate[date] ?? [];
                 const pending = dayItems.filter(
                   (item) => item.status === "PENDING",
                 );
                 const preview = dropPreview?.date === date ? dropPreview : null;
                 const cards = dayItems.map((item, index) => {
-                  const sortableIndex = item.status === "PENDING" ? index : undefined;
+                  const sortableIndex =
+                    item.status === "PENDING" ? index : undefined;
                   let dragOffset: string | undefined;
-                  if (preview?.kind === "reorder" && sortableIndex !== undefined) {
+                  if (
+                    preview?.kind === "reorder" &&
+                    sortableIndex !== undefined
+                  ) {
                     const { from, to, height } = preview;
-                    if (index >= Math.min(from, to) && index <= Math.max(from, to) && index !== from) {
+                    if (
+                      index >= Math.min(from, to) &&
+                      index <= Math.max(from, to) &&
+                      index !== from
+                    ) {
                       const distance = `(${height}px + var(--chakra-spacing-1))`;
                       dragOffset = `calc(${from < to ? `-1 * ${distance}` : distance})`;
                     }
@@ -579,7 +595,11 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
                     <ChoreCalendarCard
                       key={item.id}
                       item={item}
-                      categoryColor={item.category ? categoryColors.get(item.category.id) : undefined}
+                      categoryColor={
+                        item.category
+                          ? categoryColors.get(item.category.id)
+                          : undefined
+                      }
                       onCompleted={refreshWeek}
                       disabled={isLoading || hasError}
                       sortableIndex={sortableIndex}
@@ -590,15 +610,23 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
                       }}
                       onMoveDay={(direction) => {
                         const target = days[dayIndex + direction];
-                        if (target) void moveToDay(item.id, target.format("YYYY-MM-DD"));
+                        if (target)
+                          void moveToDay(item.id, target.format("YYYY-MM-DD"));
                       }}
                     />
                   );
                 });
                 if (preview?.kind === "append") {
-                  cards.splice(pending.length, 0, (
-                    <Box as="li" key="drop-preview" aria-hidden="true" height={`${preview.height}px`} />
-                  ));
+                  cards.splice(
+                    pending.length,
+                    0,
+                    <Box
+                      as="li"
+                      key="drop-preview"
+                      aria-hidden="true"
+                      height={`${preview.height}px`}
+                    />,
+                  );
                 }
                 return (
                   <ChoreCalendarDay
@@ -663,6 +691,7 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
                           {day.format("D MMM")}
                         </time>
                       </Text>
+                      <AddNoteDialog date={date} savedNote={note?.note} onSaved={refreshWeek} />
                       <AddChoreDialog
                         onAdded={refreshWeek}
                         quickOneOffAdd={date}
@@ -694,6 +723,23 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
                         <LuListTodo aria-hidden="true" />
                       </IconButton>
                     </VStack>
+                    {note && (
+                      <Box
+                        as="p"
+                        marginInline="1"
+                        marginTop="1"
+                        paddingInline="2"
+                        paddingBlock="1"
+                        borderRadius="md"
+                        backgroundColor="colorPalette.muted"
+                        fontSize="12px"
+                        whiteSpace="pre-wrap"
+                        overflowWrap="anywhere"
+                        fontWeight="semibold"
+                      >
+                        {note.note}
+                      </Box>
+                    )}
                     <VStack
                       as="ol"
                       aria-label={`Chores for ${day.format("dddd, D MMM YYYY")}`}

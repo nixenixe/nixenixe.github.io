@@ -126,6 +126,7 @@ export type ChoreWeek = {
   week_end: string;
   today: string;
   items: ChoreCalendarItem[];
+  notes: ChoreDayNote[];
 };
 
 export type ChoreOccurrence = {
@@ -219,4 +220,13 @@ export type ChoreWeeklyStatistics = {
   expired_minutes: number;
 
   completion_percentage: number | null;
+};
+
+export type ChoreDayNote = {
+  id: string;
+  user_id: string;
+  date: string;
+  note: string;
+  created_at: string;
+  updated_at: string;
 };

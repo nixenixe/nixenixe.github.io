@@ -15,6 +15,7 @@ import type {
   ChoreHistory,
   ChoreStatistics,
   ChoreWeeklyStatistics,
+  ChoreDayNote,
 } from "./types";
 import { formatDateForApi } from "../Dashboard/server";
 
@@ -90,9 +91,11 @@ export async function getChores(
 ): Promise<FetchResultWithData<ChoreWithDetails[]>> {
   const details = "*, chore_categories(*), chore_schedule_rules(*)";
   const chores = supabase.from("chores");
-  const query = (archived
-    ? chores.select(details)
-    : chores.select(`${details}, completed_occurrences:chore_occurrences()`))
+  const query = (
+    archived
+      ? chores.select(details)
+      : chores.select(`${details}, completed_occurrences:chore_occurrences()`)
+  )
     .eq("archived", archived)
     .order("name");
 
@@ -480,13 +483,10 @@ export async function exportChoresToTodos(
   startDate: string,
   endDate: string,
 ): Promise<FetchResultWithData<ChoreExportResult>> {
-  const { data, error } = await supabase.rpc(
-    "export_chores_to_todos",
-    {
-      p_start_date: startDate,
-      p_end_date: endDate,
-    },
-  );
+  const { data, error } = await supabase.rpc("export_chores_to_todos", {
+    p_start_date: startDate,
+    p_end_date: endDate,
+  });
 
   if (error) {
     return "ERROR";
@@ -511,12 +511,9 @@ export async function exportChoreWeekToTodos(
 export async function getChoreHistory(
   choreId: string,
 ): Promise<FetchResultWithData<ChoreHistory>> {
-  const { data, error } = await supabase.rpc(
-    "get_chore_history",
-    {
-      p_chore_id: choreId,
-    },
-  );
+  const { data, error } = await supabase.rpc("get_chore_history", {
+    p_chore_id: choreId,
+  });
 
   if (error) {
     return "ERROR";
@@ -528,12 +525,9 @@ export async function getChoreHistory(
 export async function getChoreStatistics(
   choreId: string,
 ): Promise<FetchResultWithData<ChoreStatistics>> {
-  const { data, error } = await supabase.rpc(
-    "get_chore_statistics",
-    {
-      p_chore_id: choreId,
-    },
-  );
+  const { data, error } = await supabase.rpc("get_chore_statistics", {
+    p_chore_id: choreId,
+  });
 
   if (error) {
     return "ERROR";
@@ -542,8 +536,13 @@ export async function getChoreStatistics(
   return data as ChoreStatistics;
 }
 
-export async function getChoreStatisticsOptions(): Promise<FetchResultWithData<Pick<Chore, "id" | "name">[]>> {
-  const { data, error } = await supabase.from("chores").select("id, name").order("name");
+export async function getChoreStatisticsOptions(): Promise<
+  FetchResultWithData<Pick<Chore, "id" | "name">[]>
+> {
+  const { data, error } = await supabase
+    .from("chores")
+    .select("id, name")
+    .order("name");
 
   if (error) return "ERROR";
 
@@ -554,13 +553,10 @@ export async function getChoreWeeklyStatistics(
   weekStart: string,
   weekCount = 12,
 ): Promise<FetchResultWithData<ChoreWeeklyStatistics[]>> {
-  const { data, error } = await supabase.rpc(
-    "get_chore_weekly_statistics",
-    {
-      p_week_start: weekStart,
-      p_week_count: weekCount,
-    },
-  );
+  const { data, error } = await supabase.rpc("get_chore_weekly_statistics", {
+    p_week_start: weekStart,
+    p_week_count: weekCount,
+  });
 
   if (error) {
     return "ERROR";
@@ -572,12 +568,59 @@ export async function getChoreWeeklyStatistics(
 export async function deleteChoreHistoryEntry(
   occurrenceId: string,
 ): Promise<FetchResult> {
-  const { error } = await supabase.rpc(
-    "delete_chore_history_entry",
-    {
-      p_occurrence_id: occurrenceId,
-    },
-  );
+  const { error } = await supabase.rpc("delete_chore_history_entry", {
+    p_occurrence_id: occurrenceId,
+  });
+
+  if (error) return "ERROR";
+
+  return "SUCCESS";
+}
+
+export async function saveChoreDayNote(
+  date: string,
+  note: string,
+): Promise<FetchResultWithData<ChoreDayNote>> {
+  const trimmedNote = note.trim();
+
+  if (!trimmedNote) {
+    throw new Error("Note cannot be empty");
+  }
+
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+
+  if (authError) throw authError;
+
+  if (!authData.user) {
+    throw new Error("Unauthorized");
+  }
+
+  const { data, error } = await supabase
+    .from("chore_day_notes")
+    .upsert(
+      {
+        user_id: authData.user.id,
+        date,
+        note: trimmedNote,
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: "user_id,date",
+      },
+    )
+    .select("*")
+    .single();
+
+  if (error) return "ERROR";
+
+  return data as ChoreDayNote;
+}
+
+export async function deleteChoreDayNote(date: string): Promise<FetchResult> {
+  const { error } = await supabase
+    .from("chore_day_notes")
+    .delete()
+    .eq("date", date);
 
   if (error) return "ERROR";
 

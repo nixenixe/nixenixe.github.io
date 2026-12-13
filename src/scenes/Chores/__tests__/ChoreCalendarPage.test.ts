@@ -26,6 +26,7 @@ type Props = { children?: ReactNode; [key: string]: unknown };
 type Result = ChoreWeek | "ERROR";
 
 const ChoreVacationDialog = () => null;
+const AddNoteDialog = () => null;
 
 function elements(node: ReactNode): ReactElement<Props>[] {
   if (!isValidElement<Props>(node)) return [];
@@ -296,6 +297,8 @@ function mount(
     "./ChoreCalendarCard": card,
     "./categoryColor": { getCategoryColors },
     "./ChoreVacationDialog": { ChoreVacationDialog },
+    "./AddChoreDialog": { AddChoreDialog: () => null },
+    "./AddNoteDialog": { AddNoteDialog },
     "./server": {
       getChoreCategories: () => Promise.resolve(categories),
       exportChoreDayToTodos: (date: string) => {
@@ -636,8 +639,122 @@ function item(id: string, date: string): ChoreCalendarItem {
 }
 
 function week(items: ChoreCalendarItem[]): ChoreWeek {
-  return { week_start: "2026-12-07", week_end: "2026-12-13", today: "2026-12-10", items };
+  return { week_start: "2026-12-07", week_end: "2026-12-13", today: "2026-12-10", items, notes: [] };
 }
+
+test("the day note dialog can edit or confirm deletion for the selected date", async () => {
+  const date = "2026-12-10";
+  const savedNote = "First line\nSecond line";
+  const editedNote = "Updated note";
+  const states: boolean[] = [];
+  let stateIndex = 0;
+  const resets: string[] = [];
+  const saves: [string, string][] = [];
+  const deletes: string[] = [];
+  let refreshes = 0;
+  const exports: { AddNoteDialog?: typeof import("../AddNoteDialog.tsx").AddNoteDialog } = {};
+  execute("../AddNoteDialog.tsx", exports, {
+    ...cardModules,
+    react: {
+      useState: (initial: boolean) => {
+        const index = stateIndex++;
+        return [states[index] ?? initial, (value: boolean) => { states[index] = value; }];
+      },
+    },
+    "react-hook-form": {
+      useForm: () => ({
+        register: () => ({}),
+        handleSubmit: (submit: (values: { note: string }) => Promise<void>) => () => submit({ note: editedNote }),
+        reset: ({ note }: { note: string }) => { resets.push(note); },
+        formState: { errors: {}, isSubmitting: false },
+      }),
+    },
+    "./server": {
+      saveChoreDayNote: async (date: string, note: string) => {
+        saves.push([date, note]);
+        return { date, note };
+      },
+      deleteChoreDayNote: async (date: string) => {
+        deletes.push(date);
+        return deletes.length === 1 ? "ERROR" : "SUCCESS";
+      },
+    },
+  });
+  const Dialog = exports.AddNoteDialog;
+  assert.ok(Dialog);
+  const render = (savedNote?: string) => {
+    stateIndex = 0;
+    return Dialog({ date, savedNote, onSaved: () => { refreshes++; } });
+  };
+  assert.ok(elements(render()).some((node) => node.type === chakra.Dialog.Title && node.props.children === "Add note"));
+  const deleteIcon = (nodes: ReactElement<Props>[]) => nodes.find(
+    (node) => node.type === chakra.IconButton && node.props["aria-label"] === "Delete note",
+  );
+  assert.equal(deleteIcon(elements(render())), undefined);
+
+  const onOpenChange = elements(render(savedNote))[0].props.onOpenChange;
+  assert.ok(typeof onOpenChange === "function");
+  onOpenChange({ open: true });
+  assert.deepEqual(resets, [savedNote]);
+
+  const edit = elements(render(savedNote));
+  assert.ok(edit.some((node) => node.type === chakra.IconButton && node.props["aria-label"] === "Edit note"));
+  assert.ok(edit.some((node) => node.type === chakra.Dialog.Title && node.props.children === "Edit note"));
+  assert.ok(edit.some((node) => node.type === chakra.Button && node.props.children === "Save changes"));
+  const submit = edit.find((node) => node.type === "form")?.props.onSubmit;
+  assert.ok(typeof submit === "function");
+  await submit();
+  assert.deepEqual(saves, [[date, editedNote]]);
+  assert.equal(elements(render(savedNote))[0].props.open, false);
+  assert.equal(refreshes, 1);
+
+  onOpenChange({ open: true });
+  assert.ok(deleteIcon(elements(render(editedNote))));
+  const confirmation = () => elements(render(editedNote)).find((node) => node.type === chakra.Popover.Root);
+  const openConfirmation = confirmation()?.props.onOpenChange;
+  assert.ok(typeof openConfirmation === "function");
+  openConfirmation({ open: true });
+  assert.deepEqual(deletes, []);
+  const confirm = elements(confirmation()).find((node) => node.type === chakra.Button && node.props.children === "Delete")?.props.onClick;
+  assert.ok(typeof confirm === "function");
+  await confirm();
+  assert.equal(confirmation()?.props.open, true);
+  assert.equal(refreshes, 1);
+  await confirm();
+  assert.deepEqual(deletes, [date, date]);
+  assert.equal(confirmation()?.props.open, false);
+  assert.equal(elements(render(editedNote))[0].props.open, false);
+  assert.equal(refreshes, 2);
+});
+
+test("saved notes appear between the date and chore list, even on days without chores", async () => {
+  const date = "2026-12-10";
+  const emptyDate = "2026-12-11";
+  const multilineNote = "Leave the keys out.\nCollect the parcel.";
+  const emptyDayNote = "Away for the afternoon.";
+  const page = mount([Promise.resolve({
+    ...week([item("laundry", date)]),
+    notes: [
+      { id: "note1", user_id: "owner", date, note: multilineNote, created_at: "", updated_at: "" },
+      { id: "note2", user_id: "owner", date: emptyDate, note: emptyDayNote, created_at: "", updated_at: "" },
+    ],
+  })]);
+  page.render();
+  await Promise.resolve();
+  const days = elements(page.render());
+  for (const [dayDate, note] of [[date, multilineNote], [emptyDate, emptyDayNote]]) {
+    const day = elements(days.find((node) => node.props["data-date"] === dayDate));
+    const dateIndex = day.findIndex((node) => node.type === "time" && node.props.dateTime === dayDate);
+    const noteIndex = day.findIndex((node) => node.props.children === note);
+    const listIndex = day.findIndex((node) => node.props.as === "ol");
+    assert.ok(dateIndex >= 0 && dateIndex < noteIndex && noteIndex < listIndex);
+    assert.equal(day[noteIndex]?.props.whiteSpace, "pre-wrap");
+    assert.equal(day.find((node) => node.type === AddNoteDialog)?.props.savedNote, note);
+  }
+  const dayWithoutNote = elements(days.find((node) => node.props["data-date"] === "2026-12-12"));
+  assert.ok(!dayWithoutNote.some((node) => node.props.as === "p"));
+  assert.equal(dayWithoutNote.find((node) => node.type === AddNoteDialog)?.props.savedNote, undefined);
+});
 
 function completedItem(id: string, date = "2026-12-09"): ChoreCalendarItem {
   return { ...item(id, date), status: "COMPLETED", completed_date: date };
