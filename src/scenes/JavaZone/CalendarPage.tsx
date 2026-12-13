@@ -52,9 +52,7 @@ export const CalendarPage = ({ sessions }: CalendarPageProps) => {
       start: getSessionStart(s)?.toISOString(),
       end: getSessionEnd(s)?.toISOString(),
     }));
-
-  console.log(parseEvents(filteredSessions()));
-
+    
   return (
     <>
       <HStack gap="6" width="100%" wrap="wrap" marginTop="6" marginBottom="6">

@@ -25,8 +25,14 @@ import { LuArchive, LuPencil, LuPlus } from "react-icons/lu";
 import { formatDateForApi } from "../Dashboard/server";
 import { DeleteChorePopover } from "./DeleteChorePopover";
 import {
-  createChore, getActiveScheduleRule, getChoreCategories, getLatestScheduleRule,
-  setChoreArchived, updateChore, updateCompletionBasedChoreSchedule, updateFixedChoreSchedule,
+  createChore,
+  getActiveScheduleRule,
+  getChoreCategories,
+  getLatestScheduleRule,
+  setChoreArchived,
+  updateChore,
+  updateCompletionBasedChoreSchedule,
+  updateFixedChoreSchedule,
 } from "./server";
 import {
   recurrenceLabels,
@@ -42,6 +48,7 @@ import {
 interface AddChoreDialogProps {
   onAdded: () => void;
   chore?: ChoreWithDetails;
+  quickOneOffAdd?: string;
 }
 
 type ChoreForm = {
@@ -73,29 +80,41 @@ const weekdays: { value: Weekday; label: string }[] = [
   { value: 7, label: "Sun" },
 ];
 
-const defaultValues = (chore?: ChoreWithDetails): ChoreForm => {
+const defaultValues = (
+  chore?: ChoreWithDetails,
+  quickOneOffAdd?: string,
+): ChoreForm => {
   const rule = chore ? getLatestScheduleRule(chore) : null;
   return {
     name: chore?.name ?? "",
     description: chore?.description ?? "",
     category_id: chore?.category_id ?? "",
     duration_minutes: chore?.duration_minutes ?? 15,
-    start_date: rule?.start_date ?? formatDateForApi(),
-    recurrence_type: chore?.recurrence_type ?? "FIXED",
-    interval_value: chore ? rule?.interval_value ?? NaN : 1,
-    interval_unit: rule?.interval_unit ?? "DAYS",
+    start_date: rule?.start_date ?? quickOneOffAdd ?? formatDateForApi(),
+    recurrence_type:
+      chore?.recurrence_type ?? (quickOneOffAdd ? "ONE_OFF" : "FIXED"),
+    interval_value: chore ? (rule?.interval_value ?? NaN) : 1,
+    interval_unit: rule?.interval_unit ?? "WEEKS",
     weekdays: rule ? [...rule.weekdays] : [],
   };
 };
 
 function formatSchedule(rule: ChoreScheduleRule) {
-  const days = rule.recurrence_type === "FIXED" && rule.interval_unit === "WEEKS"
-    ? weekdays.filter(({ value }) => rule.weekdays.includes(value)).map(({ label }) => label).join(", ")
-    : "";
+  const days =
+    rule.recurrence_type === "FIXED" && rule.interval_unit === "WEEKS"
+      ? weekdays
+          .filter(({ value }) => rule.weekdays.includes(value))
+          .map(({ label }) => label)
+          .join(", ")
+      : "";
   return `Every ${rule.interval_value} ${rule.interval_unit?.toLowerCase()}${days ? ` on ${days}` : ""}`;
 }
 
-export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
+export const AddChoreDialog = ({
+  onAdded,
+  chore,
+  quickOneOffAdd,
+}: AddChoreDialogProps) => {
   const [open, setOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
@@ -115,9 +134,12 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
     setError,
     clearErrors,
     formState: { errors, isSubmitting },
-  } = useForm<ChoreForm>({ defaultValues: defaultValues(chore) });
+  } = useForm<ChoreForm>({
+    defaultValues: defaultValues(chore, quickOneOffAdd),
+  });
   const isBusy = isSubmitting || isArchiving || isDeleting;
-  const canArchive = chore && !chore.archived && chore.recurrence_type !== "ONE_OFF";
+  const canArchive =
+    chore && !chore.archived && chore.recurrence_type !== "ONE_OFF";
   const recurrenceType = useWatch({ control, name: "recurrence_type" });
   const intervalUnit = useWatch({ control, name: "interval_unit" });
   const isWeekly = recurrenceType === "FIXED" && intervalUnit === "WEEKS";
@@ -146,9 +168,10 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
     const details = {
       name: values.name.trim(),
       description: values.description.trim() || null,
-      category_id: chore && !Array.isArray(categories)
-        ? chore.category_id
-        : values.category_id || null,
+      category_id:
+        chore && !Array.isArray(categories)
+          ? chore.category_id
+          : values.category_id || null,
       duration_minutes: values.duration_minutes,
     };
     const choreValues = { ...details, start_date: values.start_date };
@@ -186,40 +209,64 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
     }
 
     if (chore) {
-      if (input.recurrence_type === "ONE_OFF" || input.recurrence_type !== chore.recurrence_type || !latestRule) {
+      if (
+        input.recurrence_type === "ONE_OFF" ||
+        input.recurrence_type !== chore.recurrence_type ||
+        !latestRule
+      ) {
         toaster.create({ title: scheduleError, type: "error" });
         return;
       }
-      const result = await updateChore(chore.id, details).catch(() => "ERROR" as const);
+      const result = await updateChore(chore.id, details).catch(
+        () => "ERROR" as const,
+      );
       if (result === "ERROR") {
-        toaster.create({ title: "Couldn't update chore. Please try again later.", type: "error" });
+        toaster.create({
+          title: "Couldn't update chore. Please try again later.",
+          type: "error",
+        });
         return;
       }
       setHasSavedDetails(true);
-      const scheduleChanged = input.interval_value !== latestRule.interval_value ||
+      const scheduleChanged =
+        input.interval_value !== latestRule.interval_value ||
         input.interval_unit !== latestRule.interval_unit ||
-        (input.recurrence_type === "FIXED" && input.interval_unit === "WEEKS" &&
+        (input.recurrence_type === "FIXED" &&
+          input.interval_unit === "WEEKS" &&
           (input.weekdays.length !== latestRule.weekdays.length ||
             input.weekdays.some((day) => !latestRule.weekdays.includes(day))));
       if (scheduleChanged) {
-        const scheduleResult = await (input.recurrence_type === "COMPLETION_BASED"
-          ? updateCompletionBasedChoreSchedule(chore.id, {
-            interval_value: input.interval_value, interval_unit: input.interval_unit,
-          })
-          : updateFixedChoreSchedule(chore.id, input.interval_unit === "WEEKS"
-            ? { interval_value: input.interval_value, interval_unit: "WEEKS", weekdays: input.weekdays }
-            : { interval_value: input.interval_value, interval_unit: "DAYS" }))
-          .catch(() => "ERROR" as const);
+        const scheduleResult = await (
+          input.recurrence_type === "COMPLETION_BASED"
+            ? updateCompletionBasedChoreSchedule(chore.id, {
+                interval_value: input.interval_value,
+                interval_unit: input.interval_unit,
+              })
+            : updateFixedChoreSchedule(
+                chore.id,
+                input.interval_unit === "WEEKS"
+                  ? {
+                      interval_value: input.interval_value,
+                      interval_unit: "WEEKS",
+                      weekdays: input.weekdays,
+                    }
+                  : {
+                      interval_value: input.interval_value,
+                      interval_unit: "DAYS",
+                    },
+              )
+        ).catch(() => "ERROR" as const);
         if (scheduleResult === "ERROR") {
           toaster.create({
-            title: "Chore details were saved, but the schedule couldn't be updated. Please retry.",
+            title:
+              "Chore details were saved, but the schedule couldn't be updated. Please retry.",
             type: "error",
           });
           return;
         }
       }
       setHasSavedDetails(false);
-      reset(defaultValues(chore));
+      reset(defaultValues(chore, quickOneOffAdd));
       setOpen(false);
       toaster.create({ title: "Chore updated successfully.", type: "success" });
       onAdded();
@@ -234,7 +281,7 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
       });
       return;
     }
-    reset(defaultValues());
+    reset(defaultValues(undefined, quickOneOffAdd));
     setOpen(false);
     toaster.create({ title: "Chore added successfully.", type: "success" });
     onAdded();
@@ -243,9 +290,14 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
   const onArchive = async (id: string) => {
     setIsArchiving(true);
     try {
-      const result = await setChoreArchived(id, true).catch(() => "ERROR" as const);
+      const result = await setChoreArchived(id, true).catch(
+        () => "ERROR" as const,
+      );
       if (result === "ERROR") {
-        toaster.create({ title: "Couldn't archive chore. Please try again.", type: "error" });
+        toaster.create({
+          title: "Couldn't archive chore. Please try again.",
+          type: "error",
+        });
         return;
       }
       setArchiveOpen(false);
@@ -264,7 +316,7 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
       onOpenChange={({ open }) => {
         if (isBusy) return;
         setArchiveOpen(false);
-        reset(defaultValues(chore));
+        reset(defaultValues(chore, quickOneOffAdd));
         if (open) setCategories(null);
         setOpen(open);
         if (!open && hasSavedDetails) onAdded();
@@ -276,24 +328,47 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
       scrollBehavior="inside"
     >
       <Dialog.Trigger asChild>
-          <IconButton
-            type="button"
-            variant={chore ? "ghost" : "solid"}
-            size={chore ? "sm" : "md"}
-            aria-label={chore ? `Edit ${chore.name}` : "Add chore"}
-            title={chore ? "Edit chore" : "Add chore"}
-            disabled={isSubmitting}
-          >
-            {chore ? <LuPencil aria-hidden="true" /> : <LuPlus aria-hidden="true" />}
-          </IconButton>
+        <IconButton
+          type="button"
+          variant={chore || quickOneOffAdd ? "ghost" : "solid"}
+          size={chore ? "sm" : quickOneOffAdd ? "xs" : "md"}
+          aria-label={chore ? `Edit ${chore.name}` : "Add chore"}
+          title={chore ? "Edit chore" : "Add chore"}
+          disabled={isSubmitting}
+          position={quickOneOffAdd ? "absolute" : undefined}
+          bottom={quickOneOffAdd ? "1" : undefined}
+          right={quickOneOffAdd ? "7" : undefined}
+          boxSize={quickOneOffAdd ? "6" : undefined}
+          minW={quickOneOffAdd ? "6" : undefined}
+          padding={quickOneOffAdd ? "0" : undefined}
+          _icon={quickOneOffAdd ? { boxSize: "3" } : undefined}
+          opacity={quickOneOffAdd ? "0" : undefined}
+          _groupHover={quickOneOffAdd ? { opacity: 1 } : undefined}
+          _focusVisible={quickOneOffAdd ? { opacity: 1 } : undefined}
+        >
+          {chore ? (
+            <LuPencil aria-hidden="true" />
+          ) : (
+            <LuPlus aria-hidden="true" />
+          )}
+        </IconButton>
       </Dialog.Trigger>
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
           <Dialog.Content>
-            <form noValidate onSubmit={archiveOpen || isArchiving || isDeleting ? (event) => event.preventDefault() : handleSubmit(onSubmit)}>
+            <form
+              noValidate
+              onSubmit={
+                archiveOpen || isArchiving || isDeleting
+                  ? (event) => event.preventDefault()
+                  : handleSubmit(onSubmit)
+              }
+            >
               <Dialog.Header>
-                <Dialog.Title>{chore ? "Edit chore" : "Add chore"}</Dialog.Title>
+                <Dialog.Title>
+                  {chore ? "Edit chore" : "Add chore"}
+                </Dialog.Title>
               </Dialog.Header>
               <Dialog.Body inert={isArchiving || isDeleting}>
                 <VStack align="stretch" gap="4">
@@ -309,18 +384,24 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
                       ) : (
                         <>
                           <Text fontSize="sm">
-                            Current schedule: {activeRule ? formatSchedule(activeRule) : "Not yet active"}
+                            Current schedule:{" "}
+                            {activeRule
+                              ? formatSchedule(activeRule)
+                              : "Not yet active"}
                           </Text>
                           {latestRule && latestRule.id !== activeRule?.id && (
                             <Text fontSize="sm">
-                              Upcoming schedule from {latestRule.effective_from}: {formatSchedule(latestRule)}
+                              Upcoming schedule from {latestRule.effective_from}
+                              : {formatSchedule(latestRule)}
                             </Text>
                           )}
                         </>
                       )}
                       {hasSavedDetails && (
                         <Message type="warning">
-                          Chore details have been saved. The schedule has not been updated; retry saving or cancel to keep the existing schedule.
+                          Chore details have been saved. The schedule has not
+                          been updated; retry saving or cancel to keep the
+                          existing schedule.
                         </Message>
                       )}
                     </>
@@ -358,9 +439,12 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
                         })}
                       >
                         <option value="">No category</option>
-                        {!Array.isArray(categories) && chore?.chore_categories && (
-                          <option value={chore.chore_categories.id}>{chore.chore_categories.name}</option>
-                        )}
+                        {!Array.isArray(categories) &&
+                          chore?.chore_categories && (
+                            <option value={chore.chore_categories.id}>
+                              {chore.chore_categories.name}
+                            </option>
+                          )}
                         {Array.isArray(categories) &&
                           categories.map((category) => (
                             <option key={category.id} value={category.id}>
@@ -416,64 +500,68 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
                       {...register("description")}
                     />
                   </Field.Root>
-                  {!chore && <Field.Root invalid={!!errors.recurrence_type} required>
-                    <Field.Label>Recurrence type</Field.Label>
-                    <NativeSelect.Root disabled={isSubmitting}>
-                      <NativeSelect.Field
-                        {...register("recurrence_type", {
+                  {!chore && (
+                    <Field.Root invalid={!!errors.recurrence_type} required>
+                      <Field.Label>Recurrence type</Field.Label>
+                      <NativeSelect.Root disabled={isSubmitting}>
+                        <NativeSelect.Field
+                          {...register("recurrence_type", {
+                            validate: (value) =>
+                              Object.hasOwn(recurrenceLabels, value) ||
+                              "Select a recurrence type",
+                            onChange: () => {
+                              if (
+                                getValues("recurrence_type") === "FIXED" &&
+                                !["DAYS", "WEEKS"].includes(
+                                  getValues("interval_unit"),
+                                )
+                              ) {
+                                setValue("interval_unit", "DAYS");
+                              }
+                              clearErrors([
+                                "interval_value",
+                                "interval_unit",
+                                "weekdays",
+                              ]);
+                            },
+                          })}
+                        >
+                          {Object.entries(recurrenceLabels).map(
+                            ([value, label]) => (
+                              <option key={value} value={value}>
+                                {label}
+                              </option>
+                            ),
+                          )}
+                        </NativeSelect.Field>
+                        <NativeSelect.Indicator />
+                      </NativeSelect.Root>
+                      <Field.ErrorText>
+                        {errors.recurrence_type?.message}
+                      </Field.ErrorText>
+                    </Field.Root>
+                  )}
+                  {!chore && (
+                    <Field.Root invalid={!!errors.start_date} required>
+                      <Field.Label>
+                        {recurrenceType === "COMPLETION_BASED"
+                          ? "First due date"
+                          : "Start date"}
+                      </Field.Label>
+                      <Input
+                        type="date"
+                        disabled={isSubmitting}
+                        {...register("start_date", {
                           validate: (value) =>
-                            Object.hasOwn(recurrenceLabels, value) ||
-                            "Select a recurrence type",
-                          onChange: () => {
-                            if (
-                              getValues("recurrence_type") === "FIXED" &&
-                              !["DAYS", "WEEKS"].includes(
-                                getValues("interval_unit"),
-                              )
-                            ) {
-                              setValue("interval_unit", "DAYS");
-                            }
-                            clearErrors([
-                              "interval_value",
-                              "interval_unit",
-                              "weekdays",
-                            ]);
-                          },
+                            moment(value, "YYYY-MM-DD", true).isValid() ||
+                            "Enter a valid date",
                         })}
-                      >
-                        {Object.entries(recurrenceLabels).map(
-                          ([value, label]) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
-                          ),
-                        )}
-                      </NativeSelect.Field>
-                      <NativeSelect.Indicator />
-                    </NativeSelect.Root>
-                    <Field.ErrorText>
-                      {errors.recurrence_type?.message}
-                    </Field.ErrorText>
-                  </Field.Root>}
-                  {!chore && <Field.Root invalid={!!errors.start_date} required>
-                    <Field.Label>
-                      {recurrenceType === "COMPLETION_BASED"
-                        ? "First due date"
-                        : "Start date"}
-                    </Field.Label>
-                    <Input
-                      type="date"
-                      disabled={isSubmitting}
-                      {...register("start_date", {
-                        validate: (value) =>
-                          moment(value, "YYYY-MM-DD", true).isValid() ||
-                          "Enter a valid date",
-                      })}
-                    />
-                    <Field.ErrorText>
-                      {errors.start_date?.message}
-                    </Field.ErrorText>
-                  </Field.Root>}
+                      />
+                      <Field.ErrorText>
+                        {errors.start_date?.message}
+                      </Field.ErrorText>
+                    </Field.Root>
+                  )}
                   {recurrenceType !== "ONE_OFF" && (
                     <HStack align="start" gap="3">
                       <Field.Root invalid={!!errors.interval_value} required>
@@ -590,7 +678,11 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
                         onOpenChange={({ open }) => {
                           if (!isBusy) setArchiveOpen(open);
                         }}
-                        positioning={{ placement: "top-start", strategy: "fixed", hideWhenDetached: true }}
+                        positioning={{
+                          placement: "top-start",
+                          strategy: "fixed",
+                          hideWhenDetached: true,
+                        }}
                         closeOnEscape={!isArchiving}
                         closeOnInteractOutside={!isArchiving}
                         lazyMount
@@ -612,16 +704,32 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
                           <Popover.Content>
                             <Popover.Arrow />
                             <Popover.Body>
-                              <Popover.Title fontWeight="bold">Archive chore?</Popover.Title>
+                              <Popover.Title fontWeight="bold">
+                                Archive chore?
+                              </Popover.Title>
                               <Popover.Description>
-                                This hides the chore from the active list and calendar while keeping its completion history.
+                                This hides the chore from the active list and
+                                calendar while keeping its completion history.
                                 Unsaved edits will be discarded.
                               </Popover.Description>
                               <HStack justify="end" marginTop="4">
                                 <Popover.CloseTrigger asChild>
-                                  <Button type="button" variant="outline" size="sm" disabled={isArchiving}>Cancel</Button>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={isArchiving}
+                                  >
+                                    Cancel
+                                  </Button>
                                 </Popover.CloseTrigger>
-                                <Button type="button" size="sm" loading={isArchiving} disabled={isArchiving} onClick={() => onArchive(chore.id)}>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  loading={isArchiving}
+                                  disabled={isArchiving}
+                                  onClick={() => onArchive(chore.id)}
+                                >
                                   Archive
                                 </Button>
                               </HStack>
@@ -646,11 +754,7 @@ export const AddChoreDialog = ({ onAdded, chore }: AddChoreDialogProps) => {
                   </HStack>
                 )}
                 <Dialog.ActionTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={isBusy}
-                  >
+                  <Button type="button" variant="outline" disabled={isBusy}>
                     Cancel
                   </Button>
                 </Dialog.ActionTrigger>

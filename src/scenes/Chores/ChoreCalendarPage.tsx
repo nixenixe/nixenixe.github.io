@@ -49,6 +49,7 @@ import type {
   ChoreVacation,
   ChoreWeek,
 } from "./types";
+import { AddChoreDialog } from "./AddChoreDialog";
 
 type ChoreDropPreview = { date: string; height: number } & (
   | { kind: "reorder"; from: number; to: number }
@@ -659,9 +660,13 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
                           dateTime={date}
                           aria-current={isToday ? "date" : undefined}
                         >
-                          {day.format("D MMM YYYY")}
+                          {day.format("D MMM")}
                         </time>
                       </Text>
+                      <AddChoreDialog
+                        onAdded={refreshWeek}
+                        quickOneOffAdd={date}
+                      />
                       <IconButton
                         type="button"
                         variant="ghost"
