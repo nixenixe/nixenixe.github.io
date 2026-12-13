@@ -19,6 +19,7 @@ import {
   DragDropProvider,
   useDroppable,
   type DragEndEvent,
+  type DragOverEvent,
 } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
 import moment from "moment";
@@ -48,6 +49,11 @@ import type {
   ChoreVacation,
   ChoreWeek,
 } from "./types";
+
+type ChoreDropPreview = { date: string; height: number } & (
+  | { kind: "reorder"; from: number; to: number }
+  | { kind: "append" }
+);
 
 function ChoreCalendarDay({
   date,
@@ -86,6 +92,7 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
     failed: boolean;
   } | null>(null);
   const [isUpdatingCalendar, setIsUpdatingCalendar] = useState(false);
+  const [dropPreview, setDropPreview] = useState<ChoreDropPreview | null>(null);
   const [exportingScope, setExportingScope] = useState<string | null>(null);
   const [isOutstandingOpen, setIsOutstandingOpen] = useState(true);
   const [vacationWeek, setVacationWeek] = useState<{
@@ -320,7 +327,25 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
     }
   };
 
+  const onDragOver = ({ operation: { source, target } }: DragOverEvent) => {
+    const date = target?.data.date;
+    if (!isSortable(source) || typeof date !== "string" || !source.element) {
+      setDropPreview(null);
+      return;
+    }
+
+    const height = source.element.getBoundingClientRect().height;
+    if (source.initialGroup !== date) {
+      setDropPreview({ kind: "append", date, height });
+    } else if (isSortable(target) && source.initialIndex !== target.index) {
+      setDropPreview({ kind: "reorder", date, height, from: source.initialIndex, to: target.index });
+    } else {
+      setDropPreview(null);
+    }
+  };
+
   const onDragEnd = (event: DragEndEvent) => {
+    setDropPreview(null);
     if (event.canceled) return;
     const { source, target } = event.operation;
     if (!isSortable(source) || !target || typeof source.id !== "string") return;
@@ -483,7 +508,7 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
           No chores this week.
         </Text>
       )}
-      <DragDropProvider onDragEnd={onDragEnd}>
+      <DragDropProvider onDragOver={onDragOver} onDragEnd={onDragEnd}>
         <Grid
           templateColumns={{
             base: "minmax(0, 1fr)",
@@ -538,6 +563,42 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
                 const pending = dayItems.filter(
                   (item) => item.status === "PENDING",
                 );
+                const preview = dropPreview?.date === date ? dropPreview : null;
+                const cards = dayItems.map((item, index) => {
+                  const sortableIndex = item.status === "PENDING" ? index : undefined;
+                  let dragOffset: string | undefined;
+                  if (preview?.kind === "reorder" && sortableIndex !== undefined) {
+                    const { from, to, height } = preview;
+                    if (index >= Math.min(from, to) && index <= Math.max(from, to) && index !== from) {
+                      const distance = `(${height}px + var(--chakra-spacing-1))`;
+                      dragOffset = `calc(${from < to ? `-1 * ${distance}` : distance})`;
+                    }
+                  }
+                  return (
+                    <ChoreCalendarCard
+                      key={item.id}
+                      item={item}
+                      categoryColor={item.category ? categoryColors.get(item.category.id) : undefined}
+                      onCompleted={refreshWeek}
+                      disabled={isLoading || hasError}
+                      sortableIndex={sortableIndex}
+                      dragOffset={dragOffset}
+                      onReorder={(direction) => {
+                        const target = pending[index + direction];
+                        if (target) void reorderDay(date, item.id, target.id);
+                      }}
+                      onMoveDay={(direction) => {
+                        const target = days[dayIndex + direction];
+                        if (target) void moveToDay(item.id, target.format("YYYY-MM-DD"));
+                      }}
+                    />
+                  );
+                });
+                if (preview?.kind === "append") {
+                  cards.splice(pending.length, 0, (
+                    <Box as="li" key="drop-preview" aria-hidden="true" height={`${preview.height}px`} />
+                  ));
+                }
                 return (
                   <ChoreCalendarDay
                     as="li"
@@ -637,38 +698,7 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
                       margin="0"
                       padding="1"
                     >
-                      {dayItems.map((item) => (
-                        <ChoreCalendarCard
-                          key={item.id}
-                          item={item}
-                          categoryColor={
-                            item.category
-                              ? categoryColors.get(item.category.id)
-                              : undefined
-                          }
-                          onCompleted={refreshWeek}
-                          disabled={isLoading || hasError}
-                          sortableIndex={
-                            item.status === "PENDING"
-                              ? pending.indexOf(item)
-                              : undefined
-                          }
-                          onReorder={(direction) => {
-                            const target =
-                              pending[pending.indexOf(item) + direction];
-                            if (target)
-                              void reorderDay(date, item.id, target.id);
-                          }}
-                          onMoveDay={(direction) => {
-                            const target = days[dayIndex + direction];
-                            if (target)
-                              void moveToDay(
-                                item.id,
-                                target.format("YYYY-MM-DD"),
-                              );
-                          }}
-                        />
-                      ))}
+                      {cards}
                     </VStack>
                   </ChoreCalendarDay>
                 );

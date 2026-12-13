@@ -28,7 +28,7 @@ import { AddChoreDialog } from "./AddChoreDialog";
 import { ArchivedChoresDialog } from "./ArchivedChoresDialog";
 import { DeleteChorePopover } from "./DeleteChorePopover";
 import { getCategoryColors } from "./categoryColor";
-import { recurrenceIcons } from "./recurrenceIcons";
+import { recurrenceIcons, recurrencePalettes } from "./recurrenceIcons";
 
 const sortOptions = [
   { value: "name", label: "Name (A–Z)" },
@@ -37,12 +37,6 @@ const sortOptions = [
   { value: "duration", label: "Duration (shortest first)" },
   { value: "duration-desc", label: "Duration (longest first)" },
 ] as const;
-
-const recurrenceBadgePalettes = {
-  FIXED: "blue",
-  COMPLETION_BASED: "teal",
-  ONE_OFF: "purple",
-};
 
 export const ChoreListPage = () => {
   const [chores, setChores] = useState<FetchResultWithData<
@@ -217,10 +211,10 @@ export const ChoreListPage = () => {
                 >
                   <Icon
                     as={recurrenceIcons[chore.recurrence_type]}
-                    boxSize="4"
+                    boxSize="6"
                     flexShrink="0"
-                    marginTop="1"
-                    color="fg.muted"
+                    color="colorPalette.fg"
+                    colorPalette={recurrencePalettes[chore.recurrence_type]}
                     aria-hidden="true"
                   />
                   <span>{chore.name}</span>
@@ -254,7 +248,7 @@ export const ChoreListPage = () => {
                   </Badge>
                 )}
                 <Badge
-                  colorPalette={recurrenceBadgePalettes[chore.recurrence_type]}
+                  colorPalette={recurrencePalettes[chore.recurrence_type]}
                 >
                   {recurrenceLabels[chore.recurrence_type]}
                 </Badge>

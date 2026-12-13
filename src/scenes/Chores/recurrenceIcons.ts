@@ -1,7 +1,14 @@
-import { LuCalendarDays, LuPin, LuRepeat } from "react-icons/lu";
+import { LuCalendarSync, LuSquareCheck, LuTimerReset } from "react-icons/lu";
+
 
 export const recurrenceIcons = {
-  FIXED: LuCalendarDays,
-  COMPLETION_BASED: LuRepeat,
-  ONE_OFF: LuPin,
+  FIXED: LuCalendarSync,
+  COMPLETION_BASED: LuTimerReset,
+  ONE_OFF: LuSquareCheck,
 };
+
+export const recurrencePalettes = {
+  FIXED: "blue",
+  COMPLETION_BASED: "teal",
+  ONE_OFF: "purple",
+} as const;

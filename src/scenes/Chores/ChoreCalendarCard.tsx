@@ -5,7 +5,7 @@ import { useSortable } from "@dnd-kit/react/sortable";
 import moment from "moment";
 import { useState, type ReactNode } from "react";
 import { LuCalendarClock, LuCheck, LuEllipsis, LuSkipForward, LuUndo2 } from "react-icons/lu";
-import { recurrenceIcons } from "./recurrenceIcons";
+import { recurrenceIcons, recurrencePalettes } from "./recurrenceIcons";
 import { completeChore, rescheduleChore, skipChore, undoChoreCompletion, undoChoreSkip, updateChoreCompletionDate } from "./server";
 import { recurrenceLabels, type ChoreCalendarItem } from "./types";
 
@@ -25,24 +25,26 @@ function SortableCard({ item, index, disabled, dragOnly, children }: {
     accept: "chore-occurrence",
     disabled: dragOnly ? { draggable: disabled, droppable: true } : disabled,
     sensors: [PointerSensor],
-    // Apply ordering after drop so resolved cards keep their positions.
+    // Keep dnd-kit's drag feedback; the calendar previews ordering separately.
     plugins: [],
   });
   return children(sorting);
 }
 
-export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled = false, showDates = false, completionOnly = false, sortableIndex, onReorder, onMoveDay, onMoveToToday }: {
+export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled = false, showDates = false, readOnly = false, sortableIndex, dragOffset, onReorder, onMoveDay, onMoveToToday }: {
   item: ChoreCalendarItem;
   categoryColor?: string;
-  onCompleted: () => void;
   disabled?: boolean;
   showDates?: boolean;
-  completionOnly?: boolean;
   sortableIndex?: number;
+  dragOffset?: string;
   onReorder?: (direction: -1 | 1) => void;
   onMoveDay?: (direction: -1 | 1) => void;
   onMoveToToday?: () => void;
-}) => {
+} & (
+  | { readOnly: true; onCompleted?: never }
+  | { readOnly?: false; onCompleted: () => void }
+)) => {
   const [pendingAction, setPendingAction] = useState<"save" | "undo" | "skip" | "reschedule" | null>(null);
   const isSaving = pendingAction !== null || disabled;
   const [open, setOpen] = useState(false);
@@ -87,7 +89,7 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
         title: isCompleted ? "Completion date updated successfully." : "Chore completed successfully.",
         type: "success",
       });
-      onCompleted();
+      onCompleted?.();
     } finally {
       setPendingAction(null);
     }
@@ -103,7 +105,7 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
       }
       setOpen(false);
       toaster.create({ title: "Completion undone successfully.", type: "success" });
-      onCompleted();
+      onCompleted?.();
     } finally {
       setPendingAction(null);
     }
@@ -126,7 +128,7 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
       }
       setRescheduleOpen(false);
       toaster.create({ title: "Chore rescheduled successfully.", type: "success" });
-      onCompleted();
+      onCompleted?.();
     } finally {
       setPendingAction(null);
     }
@@ -166,7 +168,7 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
       setOpen(false);
       setSkipOpen(false);
       toaster.create({ title: isSkipped ? "Skip undone successfully." : "Chore skipped successfully.", type: "success" });
-      onCompleted();
+      onCompleted?.();
     } finally {
       setPendingAction(null);
     }
@@ -197,19 +199,31 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
       data-occurrence-id={item.id}
       aria-label={item.category ? `${item.chore.name}, category: ${item.category.name}` : item.chore.name}
       title={item.category?.name ?? "No category"}
-      borderWidth="1px"
-      borderLeftWidth="4px"
-      borderLeftColor={categoryColor ?? "border"}
-      borderRadius="md"
-      padding="2"
-      backgroundColor="bg.panel"
-      outline={sorting?.isDropTarget && !sorting.isDragSource ? "2px solid" : undefined}
-      outlineColor="colorPalette.focusRing"
-      opacity={item.status !== "PENDING" || item.is_vacation ? 0.6 : 1}
-      overflowWrap="anywhere"
     >
-      <VStack align="stretch" gap="1">
-        <Heading as="h3" size="xs" display="flex" alignItems="start" gap="1" minW="0">
+      {/* Keep the outer collision box stable while the visible card moves. */}
+      <VStack
+        align="stretch"
+        gap="1"
+        borderWidth={readOnly ? undefined : "1px"}
+        borderLeftWidth={readOnly ? undefined : "4px"}
+        borderLeftColor={readOnly ? undefined : categoryColor ?? "border"}
+        borderRadius={readOnly ? undefined : "md"}
+        padding={readOnly ? undefined : "2"}
+        backgroundColor={readOnly ? undefined : "bg.panel"}
+        opacity={sorting?.isDragSource ? 0.45 : item.status !== "PENDING" || item.is_vacation ? 0.6 : 1}
+        overflowWrap="anywhere"
+        transform={dragOffset ? `translateY(${dragOffset})` : undefined}
+        transition={sorting ? "transform 120ms ease-out" : undefined}
+        _motionReduce={{ transition: "none" }}
+      >
+        <Heading
+          as="h3"
+          size={readOnly ? "xs" : "sm"}
+          display="flex"
+          alignItems="start"
+          gap="1"
+          minW="0"
+        >
           {sorting ? (
             <IconButton
               ref={sorting.handleRef}
@@ -220,8 +234,9 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
               minW="6"
               padding="0"
               flexShrink="0"
-              color="fg.muted"
-              _icon={{ boxSize: "4" }}
+              color="colorPalette.fg"
+              colorPalette={recurrencePalettes[item.recurrence_type]}
+              _icon={{ boxSize: "5" }}
               cursor={isSaving ? "default" : "grab"}
               touchAction="none"
               aria-label={onMoveToToday ? `Move ${item.chore.name} into this week` : `Reorder ${item.chore.name}`}
@@ -249,10 +264,10 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
           ) : (
             <Icon
               asChild
-              boxSize="4"
+              boxSize={readOnly ? "4" : "5"}
               flexShrink="0"
-              marginTop="0.5"
-              color="fg.muted"
+              color="colorPalette.fg"
+              colorPalette={recurrencePalettes[item.recurrence_type]}
               role="img"
               aria-hidden={false}
               aria-label={recurrenceLabels[item.recurrence_type]}
@@ -260,26 +275,28 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
               <RecurrenceIcon title={recurrenceLabels[item.recurrence_type]} />
             </Icon>
           )}
-          <Box as="span" paddingTop={sorting ? "1" : undefined}>{item.chore.name}</Box>
+          <Box as="span" paddingTop="0.5">{item.chore.name}</Box>
         </Heading>
-        {showDates && (
+        {!readOnly && showDates && (
           <VStack align="stretch" gap="1" fontSize="xs" color="fg.muted">
             <Text>Due: <time dateTime={item.due_date}>{moment(item.due_date, "YYYY-MM-DD").format("D MMM YYYY")}</time></Text>
             <Text>Planned: <time dateTime={item.planned_date}>{moment(item.planned_date, "YYYY-MM-DD").format("D MMM YYYY")}</time></Text>
           </VStack>
         )}
-        <HStack gap="1" wrap="wrap" paddingTop="1">
-          {item.status === "COMPLETED" && <Badge colorPalette="green" size="xs">Completed</Badge>}
-          {item.status === "SKIPPED" && <Badge size="xs">Skipped</Badge>}
-          {item.is_expired
-            ? <Badge colorPalette="orange" size="xs">Expired</Badge>
-            : item.is_overdue && <Badge colorPalette="orange" size="xs">Overdue</Badge>}
-          {item.is_vacation && <Badge size="xs">Vacation</Badge>}
-          {item.planned_date !== item.due_date && <Badge size="xs">Rescheduled</Badge>}
-        </HStack>
-        <HStack justifyContent="end" gap="1" wrap="wrap" paddingTop="1">
+        {!readOnly && (
+          <HStack gap="1" wrap="wrap" paddingTop="1">
+            {item.status === "COMPLETED" && <Badge colorPalette="green" size="xs">Completed</Badge>}
+            {item.status === "SKIPPED" && <Badge size="xs">Skipped</Badge>}
+            {item.is_expired
+              ? <Badge colorPalette="orange" size="xs">Expired</Badge>
+              : item.is_overdue && <Badge colorPalette="orange" size="xs">Overdue</Badge>}
+            {item.is_vacation && <Badge size="xs">Vacation</Badge>}
+            {item.planned_date !== item.due_date && <Badge size="xs">Rescheduled</Badge>}
+          </HStack>
+        )}
+        {!readOnly && <HStack justifyContent="end" gap="1" wrap="wrap" paddingTop="1">
           <Badge borderRadius="full" backgroundColor="border.muted">{item.chore.duration_minutes}</Badge>
-          {!completionOnly && item.status === "PENDING" && item.recurrence_type !== "FIXED" && (
+          {item.status === "PENDING" && item.recurrence_type !== "FIXED" && (
             <DatePicker.Root
               width="max-content"
               flexShrink="0"
@@ -370,7 +387,7 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
               </Portal>
             </DatePicker.Root>
           )}
-          {!completionOnly && item.recurrence_type !== "ONE_OFF" && (item.status === "PENDING" || isSkipped) && (
+          {item.recurrence_type !== "ONE_OFF" && (item.status === "PENDING" || isSkipped) && (
             <Popover.Root
               open={skipOpen}
               onOpenChange={({ open }) => {
@@ -484,12 +501,12 @@ export const ChoreCalendarCard = ({ item, categoryColor, onCompleted, disabled =
               </Portal>
             </DatePicker.Root>
           ) : completeButton)}
-        </HStack>
+        </HStack>}
       </VStack>
     </Box>
   );
 
-  return sortableIndex !== undefined && item.status === "PENDING" ? (
+  return !readOnly && sortableIndex !== undefined && item.status === "PENDING" ? (
     <SortableCard item={item} index={sortableIndex} disabled={isSaving} dragOnly={onMoveToToday !== undefined}>
       {renderCard}
     </SortableCard>

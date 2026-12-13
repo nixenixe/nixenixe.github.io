@@ -64,10 +64,10 @@ function loadWidgets(expanded = false) {
       "react/jsx-runtime": jsxRuntime,
     }),
     "../Chores/ChoreCalendarCard": {
-      ChoreCalendarCard: ({ item, showDates, completionOnly }: {
-        item: ChoreCalendarItem; showDates?: boolean; completionOnly?: boolean;
+      ChoreCalendarCard: ({ item, showDates, readOnly }: {
+        item: ChoreCalendarItem; showDates?: boolean; readOnly?: boolean;
       }) => jsxRuntime.jsx("li", {
-        "data-occurrence-id": item.id, "data-show-dates": showDates, "data-completion-only": completionOnly,
+        "data-occurrence-id": item.id, "data-show-dates": showDates, "data-read-only": readOnly,
         children: item.chore.name,
       }),
     },
@@ -277,7 +277,7 @@ function choreOccurrence(id: string, name: string, date: string, status: ChoreCa
   };
 }
 
-test("the chore widget shows backend counts and all three occurrence groups with calendar navigation", () => {
+test("the chore widget shows today's and overdue chores as read-only bullet lists with calendar navigation", () => {
   const dashboard = emptyDashboard();
   Object.assign(dashboard.chores.today, {
     total: 3, completed: 1, remaining: 2, remaining_minutes: 30, completion_percentage: 33.3,
@@ -288,18 +288,15 @@ test("the chore widget shows backend counts and all three occurrence groups with
     count: 1, remaining_minutes: 15,
     items: [choreOccurrence("overdue", "Clean stove", "2026-12-07")],
   };
-  dashboard.chores.outstanding = {
-    count: 1, remaining_minutes: 25,
-    items: [choreOccurrence("outstanding", "Clean oven", "2026-11-30")],
-  };
   assert.ok(render(dashboard).text.includes("2 remaining today"));
   const { html, text } = render(dashboard, true);
-  for (const value of ["Watered plants", "75% complete", "Clean stove", "1 overdue", "Clean oven", "1 outstanding"]) {
+  for (const value of ["Watered plants", "75% complete", "Clean stove", "1 overdue"]) {
     assert.ok(text.includes(value), `Missing chore widget content: ${value}`);
   }
   assert.ok(html.includes(`href="${routes.CHORES.CALENDAR}"`));
-  assert.ok(html.includes('data-occurrence-id="done" data-completion-only="true"'));
-  assert.ok(html.includes('data-occurrence-id="outstanding" data-show-dates="true"'));
+  assert.match(html, /list-style-type:disc/);
+  assert.match(html, /<ul[^>]*><li data-occurrence-id="done" data-read-only="true"/);
+  assert.match(html, /<ul[^>]*><li data-occurrence-id="overdue" data-read-only="true"/);
 });
 
 test("disabled scenes do not expose dashboard widgets or page links", () => {

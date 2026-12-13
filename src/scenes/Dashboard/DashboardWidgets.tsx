@@ -201,19 +201,16 @@ function MealList({
   );
 }
 
-function ChoreList({ items, emptyMessage, showDates, disabled, onCompleted }: {
+function ChoreList({ items, emptyMessage }: {
   items: ChoreCalendarItem[];
   emptyMessage: string;
-  showDates?: boolean;
-  disabled: boolean;
-  onCompleted: () => void;
 }) {
   return items.length === 0 ? (
     <Text color="fg.muted" fontSize="sm">{emptyMessage}</Text>
   ) : (
-    <Stack as="ul" listStyleType="none" gap="1" margin="0" padding="0">
+    <Stack as="ul" listStyleType="none" gap="4" margin="0" padding="0">
       {items.map((item) => (
-        <ChoreCalendarCard key={item.id} item={item} showDates={showDates} disabled={disabled} onCompleted={onCompleted} completionOnly />
+        <ChoreCalendarCard key={item.id} item={item} readOnly />
       ))}
     </Stack>
   );
@@ -328,10 +325,8 @@ export const DashboardWidgets = ({
           <ChoreList
             items={chores.today.items}
             emptyMessage="No chores scheduled for today."
-            disabled={choresRefreshing || choresRefreshFailed}
-            onCompleted={onChoresChanged}
           />
-          <Heading as="h3" size="sm">This week</Heading>
+          <Heading as="h3" size="sm" marginTop="6">This week</Heading>
           <ChoreProgress summary={chores.week} />
           <Heading as="h3" size="sm">Overdue this week</Heading>
           <Text color="fg.muted" fontSize="sm">
@@ -341,9 +336,6 @@ export const DashboardWidgets = ({
           <ChoreList
             items={chores.overdue_this_week.items}
             emptyMessage="No overdue chores this week."
-            showDates
-            disabled={choresRefreshing || choresRefreshFailed}
-            onCompleted={onChoresChanged}
           />
         </Widget>
 

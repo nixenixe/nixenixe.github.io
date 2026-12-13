@@ -13,7 +13,7 @@ import ts from "typescript";
 import type { ChoreListPage } from "../ChoreListPage.tsx";
 import type { ChoreCategoriesDialog } from "../ChoreCategoriesDialog.tsx";
 import { getCategoryColors } from "../categoryColor.ts";
-import { recurrenceIcons } from "../recurrenceIcons.ts";
+import { recurrenceIcons, recurrencePalettes } from "../recurrenceIcons.ts";
 import { recurrenceLabels, type ChoreCategory, type ChoreWithDetails } from "../types.ts";
 
 const AddCategoryDialog = () => null;
@@ -85,7 +85,7 @@ function mount(
     },
     "./types": { recurrenceLabels },
     "./categoryColor": { getCategoryColors },
-    "./recurrenceIcons": { recurrenceIcons },
+    "./recurrenceIcons": { recurrenceIcons, recurrencePalettes },
     "./server": {
       getChores: getResponse,
       getChoreCategories: getResponse,
@@ -218,7 +218,7 @@ test("completion-based chores have edit icons while one-off chores do not", asyn
   assert.ok(!html.includes('aria-label="Edit Water plant"'));
 });
 
-test("the three recurrence badges use distinct colors while keeping their text labels", async () => {
+test("recurrence icons match the three color-coded badges", async () => {
   const page = mount([Promise.resolve([
     { ...chore("fixed", "Clean stove"), recurrence_type: "FIXED" },
     { ...chore("recurring", "Water plants"), recurrence_type: "COMPLETION_BASED" },
@@ -232,6 +232,13 @@ test("the three recurrence badges use distinct colors while keeping their text l
   const badges = [...html.matchAll(/<span class="([^"]+)"[^>]*>(Fixed schedule|Completion-based|One-off)<\/span>/g)];
   assert.equal(badges.length, 3);
   assert.equal(new Set(badges.map(([, className]) => className)).size, 3);
+  const palettes = descendants(page.render()).flatMap((node: ReactNode) => {
+    if (!isValidElement<chakra.IconProps>(node) || node.type !== chakra.Icon ||
+      !Object.values(recurrenceIcons).some((icon) => node.props.as === icon)) return [];
+    assert.equal(node.props.color, "colorPalette.fg");
+    return [node.props.colorPalette];
+  });
+  assert.deepEqual(palettes.sort(), ["blue", "purple", "teal"]);
 });
 
 test("an empty result shows an explicit empty state", async () => {

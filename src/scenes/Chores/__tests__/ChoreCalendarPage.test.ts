@@ -18,7 +18,7 @@ import ts from "typescript";
 import type { ChoreCalendarPage } from "../ChoreCalendarPage.tsx";
 import type { ChoreCalendarCard } from "../ChoreCalendarCard.tsx";
 import { getCategoryColors } from "../categoryColor.ts";
-import { recurrenceIcons } from "../recurrenceIcons.ts";
+import { recurrenceIcons, recurrencePalettes } from "../recurrenceIcons.ts";
 import type { FetchResult } from "../../../types.ts";
 import { recurrenceLabels, type ChoreCalendarItem, type ChoreCategory, type ChoreExportResult, type ChoreVacation, type ChoreWeek } from "../types.ts";
 
@@ -52,7 +52,7 @@ const cardModules = {
   "@dnd-kit/react": dnd,
   "@dnd-kit/react/sortable": sortable,
   "./types": { recurrenceLabels },
-  "./recurrenceIcons": { recurrenceIcons },
+  "./recurrenceIcons": { recurrenceIcons, recurrencePalettes },
   react: { useState },
   moment: (date?: MomentInput, format?: string, strict?: boolean) => date === undefined
     ? moment("2026-12-10T12:00:00") : moment(date, format, strict),
@@ -74,7 +74,7 @@ function mountCard(
   sortableIndex?: number,
   onMoveToToday?: () => void,
   onRefresh?: () => void,
-  completionOnly = false,
+  readOnly = false,
 ) {
   const states: unknown[] = [];
   let stateIndex = 0;
@@ -89,13 +89,14 @@ function mountCard(
   const moves: number[] = [];
   const dayMoves: number[] = [];
   const sortableInputs: Parameters<typeof sortable.useSortable>[0][] = [];
+  let isDragSource = false;
   const exports: { ChoreCalendarCard?: typeof ChoreCalendarCard } = {};
   execute("../ChoreCalendarCard.tsx", exports, {
     ...cardModules,
     "@dnd-kit/react/sortable": {
       useSortable: (input: typeof sortableInputs[number]) => {
         sortableInputs.push(input);
-        return { ref: () => {}, handleRef: () => {}, isDropTarget: false, isDragSource: false };
+        return { ref: () => {}, handleRef: () => {}, isDragSource };
       },
     },
     react: {
@@ -123,14 +124,13 @@ function mountCard(
     stateIndex = 0;
     const node = Card({
       item: chore,
-      onCompleted: () => { completed++; onRefresh?.(); },
+      ...(readOnly ? { readOnly: true } : { onCompleted: () => { completed++; onRefresh?.(); } }),
       sortableIndex,
-      completionOnly,
       onReorder: (direction) => moves.push(direction),
       onMoveDay: (direction) => dayMoves.push(direction),
       onMoveToToday,
     });
-    if (sortableIndex !== undefined && chore.status === "PENDING") {
+    if (!readOnly && sortableIndex !== undefined && chore.status === "PENDING") {
       assert.ok(typeof node.type === "function");
       return Reflect.apply(node.type, undefined, [node.props]) as ReactNode;
     }
@@ -179,6 +179,7 @@ function mountCard(
   return {
     calls, undoCalls, dateUpdates, skipCalls, undoSkipCalls, notifications, button, skipButton,
     moves, dayMoves, sortableInputs,
+    setDragSource: (active: boolean) => { isDragSource = active; },
     undoSkipButton, skipPopover, skipAction, render, picker, action,
     reschedules, reschedulePicker, rescheduleButton, rescheduleAction,
     openReschedule: () => setRescheduleOpen(true),
@@ -348,11 +349,12 @@ function mount(
   const Component = exports.ChoreCalendarPage;
   assert.ok(Component);
   const render = (tabs?: ReactNode) => { index = 0; return Component({ tabs }); };
-  const drop = (sourceId: string, targetId: string | null, canceled = false, targetDate?: string) => {
+  const drag = (sourceId: string, targetId: string | null, canceled = false, targetDate?: string, height?: number) => {
     const nodes = elements(render());
     const provider = nodes.find((element) => element.type === dnd.DragDropProvider);
     assert.ok(provider);
-    assert.ok(typeof provider.props.onDragEnd === "function");
+    const handler = height === undefined ? provider.props.onDragEnd : provider.props.onDragOver;
+    assert.ok(typeof handler === "function");
     const occurrence = (id: string) => {
       const card = nodes.find((element) => element.props.item
         && (element.props.item as ChoreCalendarItem).id === id);
@@ -369,13 +371,19 @@ function mount(
       }, undefined);
     };
     const source = occurrence(sourceId);
+    if (height !== undefined) {
+      Object.defineProperty(source.draggable, "element", {
+        value: { getBoundingClientRect: () => ({ height }) },
+      });
+    }
     const target = targetDate !== undefined
       ? new Droppable({ id: `chore-day-${targetDate}`, data: { date: targetDate }, accept: "chore-occurrence" }, undefined)
       : targetId === null ? null : occurrence(targetId).droppable;
-    return provider.props.onDragEnd({ canceled, operation: { source: source.draggable, target } });
+    return handler({ canceled, operation: { source: source.draggable, target } });
   };
   return {
-    render, requests, vacationRequests, Spinner, Message, reorders, reschedules, dayTargets, notifications, drop, exportsToTodo, dayExportsToTodo,
+    render, requests, vacationRequests, Spinner, Message, reorders, reschedules, dayTargets, notifications, drop: drag, exportsToTodo, dayExportsToTodo,
+    hover: (source: string, target: string | null, height: number, date?: string) => drag(source, target, false, date, height),
     overdueCalls: () => overdueCalls,
     writes: () => writes,
     unmount: () => effects.forEach(({ cleanup }) => cleanup()),
@@ -385,7 +393,7 @@ function mount(
       assert.ok(typeof toggle.props.onClick === "function");
       toggle.props.onClick();
     },
-    dropOnDay: (sourceId: string, date: string, canceled = false) => drop(sourceId, null, canceled, date),
+    dropOnDay: (sourceId: string, date: string, canceled = false) => drag(sourceId, null, canceled, date),
     navigate(date: string) {
       const navigation = elements(render()).find((element) => element.type === Navigation);
       assert.ok(navigation);
@@ -1055,6 +1063,50 @@ test("sortable pending cards use the recurrence icon as their keyboard-accessibl
     assert.ok(!elements(card.render()).some((element) => element.props["aria-keyshortcuts"]));
     assert.equal(card.sortableInputs.length, 0);
   }
+});
+
+test("the dragged card stays visible without covering the target", () => {
+  const chore = item("sortable", "2026-12-10");
+  const card = mountCard(chore, Promise.resolve(chore.id), 0);
+  for (const active of [false, true, false]) {
+    card.setDragSource(active);
+    const [target, surface] = elements(card.render());
+    assert.equal(target?.props["data-occurrence-id"], chore.id);
+    assert.equal(typeof target?.props.ref, "function");
+    assert.equal(surface?.props.opacity, active ? 0.45 : 1);
+    assert.notEqual(surface?.props.visibility, "hidden");
+  }
+});
+
+test("dragging opens a full-height gap in both directions and previews cross-day appends", async () => {
+  const date = "2026-12-10";
+  const next = "2026-12-11";
+  const page = mount([Promise.resolve(week([
+    item("top", date), item("middle", date), item("bottom", date),
+    item("next-pending", next), completedItem("next-completed", next),
+  ]))]);
+  page.render();
+  await Promise.resolve();
+  const offsets = () => Object.fromEntries(elements(page.render()).flatMap(({ props }) => (
+    typeof props.dragOffset === "string" ? [[(props.item as ChoreCalendarItem).id, props.dragOffset]] : []
+  )));
+
+  page.hover("top", "bottom", 82);
+  assert.deepEqual(offsets(), { middle: "calc(-1 * (82px + var(--chakra-spacing-1)))", bottom: "calc(-1 * (82px + var(--chakra-spacing-1)))" });
+  page.hover("bottom", "top", 56);
+  assert.deepEqual(offsets(), { top: "calc((56px + var(--chakra-spacing-1)))", middle: "calc((56px + var(--chakra-spacing-1)))" });
+
+  page.hover("top", "next-pending", 82);
+  assert.deepEqual(offsets(), {});
+  const list = () => elements(page.render()).find(({ props }) => props["aria-label"] === "Chores for Friday, 11 Dec 2026");
+  assert.deepEqual(elements(list()).slice(1).map(({ props }) => (props.item as ChoreCalendarItem | undefined)?.id ?? props.height), [
+    "next-pending", "82px", "next-completed",
+  ]);
+  page.drop("top", "next-pending", true);
+  assert.deepEqual(cardIds(list()), ["next-pending", "next-completed"]);
+  assert.equal(elements(list()).length, 3);
+  assert.deepEqual(page.reorders, []);
+  assert.deepEqual(page.reschedules, []);
 });
 
 test("the outstanding toggle reclaims calendar space and restores cards without refetching", async () => {
@@ -1763,11 +1815,11 @@ test("category border colors stay consistent across weeks regardless of which ot
   assert.deepEqual(colors(), [secondColor, firstColor]);
 });
 
-test("calendar cards show a distinct recurrence icon before the name instead of a type badge", () => {
-  for (const [type, icon] of [
-    ["FIXED", icons.LuCalendarDays],
-    ["COMPLETION_BASED", icons.LuRepeat],
-    ["ONE_OFF", icons.LuPin],
+test("calendar cards show a color-coded recurrence icon before the name instead of a type badge", () => {
+  for (const [type, icon, palette] of [
+    ["FIXED", icons.LuCalendarSync, "blue"],
+    ["COMPLETION_BASED", icons.LuTimerReset, "teal"],
+    ["ONE_OFF", icons.LuSquareCheck, "purple"],
   ] as const) {
     const chore = item(type, "2026-12-10");
     chore.recurrence_type = type;
@@ -1775,18 +1827,23 @@ test("calendar cards show a distinct recurrence icon before the name instead of 
       const nodes = elements(mountCard(chore, undefined, index).render());
       const heading = nodes.find((node) => node.type === chakra.Heading);
       assert.ok(heading);
+      assert.equal(heading.props.size, "sm");
       const [leading, name] = Children.toArray(heading.props.children);
       assert.ok(isValidElement<Props>(leading));
+      assert.equal(leading.props.colorPalette, palette);
+      assert.equal(leading.props.color, "colorPalette.fg");
       const glyph = Children.only(leading.props.children);
       assert.ok(isValidElement<Props>(glyph));
       assert.equal(glyph.type, icon);
       assert.equal(nodes.filter((node) => node.type === icon).length, 1);
       if (index === undefined) {
         assert.equal(leading.type, chakra.Icon);
+        assert.equal(leading.props.boxSize, "5");
         assert.equal(glyph.props.title, recurrenceLabels[type]);
         assert.equal(leading.props["aria-label"], recurrenceLabels[type]);
       } else {
         assert.equal(leading.type, chakra.IconButton);
+        assert.deepEqual({ ...leading.props._icon as object }, { boxSize: "5" });
         assert.equal(leading.props["aria-label"], `Reorder ${chore.chore.name}`);
         assert.equal(nodes.filter((node) => node.props["aria-keyshortcuts"]).length, 1);
       }
@@ -1883,14 +1940,27 @@ test("late responses cannot replace another week's data or update an unmounted c
   assert.equal(unmounted.writes(), 0);
 });
 
-test("the dashboard card can complete a chore without offering skip or reschedule", async () => {
-  const chore = { ...item("dashboard", "2026-12-10"), recurrence_type: "COMPLETION_BASED" as const };
-  const card = mountCard(chore, undefined, undefined, undefined, undefined, true);
-  assert.equal(card.skipButton(), undefined);
-  assert.equal(card.rescheduleButton(), undefined);
-  await card.complete();
-  assert.deepEqual(card.calls, [[chore.id, "2026-12-10"]]);
-  assert.equal(card.completed(), 1);
+test("dashboard chore list items are unboxed and show only the type icon and name", () => {
+  const pending = { ...item("dashboard", "2026-12-10"), recurrence_type: "COMPLETION_BASED" as const };
+  for (const chore of [pending, completedItem("done"), { ...pending, status: "SKIPPED" as const }]) {
+    const card = mountCard(chore, undefined, 0, undefined, undefined, true);
+    const nodes = elements(card.render());
+    assert.equal(nodes[0]?.props.as, "li");
+    const surface = nodes.find((node) => node.type === chakra.VStack);
+    assert.ok(surface);
+    assert.equal(surface.props.borderWidth, undefined);
+    assert.equal(surface.props.backgroundColor, undefined);
+    const content = Children.toArray(surface.props.children);
+    assert.equal(content.length, 1);
+    const [heading] = content;
+    assert.ok(isValidElement<Props>(heading));
+    const [icon, name] = Children.toArray(heading.props.children);
+    assert.ok(isValidElement<Props>(icon) && isValidElement<Props>(name));
+    assert.equal(icon.type, chakra.Icon);
+    assert.equal(icon.props["aria-label"], recurrenceLabels[chore.recurrence_type]);
+    assert.equal(name.props.children, chore.chore.name);
+    assert.ok(!nodes.some((node) => node.type === chakra.IconButton));
+  }
 });
 
 test("completing a card uses its occurrence ID and displayed date, not its due date or today", async () => {
