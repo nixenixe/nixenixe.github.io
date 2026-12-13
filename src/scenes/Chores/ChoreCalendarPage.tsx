@@ -761,7 +761,10 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
             id="outstanding-chores-panel"
             hidden={!isOutstandingOpen}
             aria-labelledby="outstanding-chores-heading"
+            display={isOutstandingOpen ? "flex" : "none"}
+            flexDirection="column"
             minW="0"
+            minH="0"
             borderLeftWidth={{ base: "0", xl: "1px" }}
             borderTopWidth={{ base: "1px", xl: "0" }}
             paddingLeft={{ base: "0", xl: "3" }}
@@ -800,7 +803,10 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
                   aria-label="Outstanding chores"
                   aria-busy={isOutstandingLoading}
                   tabIndex={outstandingItems?.length ? 0 : undefined}
-                  maxH="60dvh"
+                  flex={{ xl: "1" }}
+                  minH="0"
+                  maxH={{ base: "60dvh", xl: "none" }}
+                  contain={{ xl: "size" }}
                   overflowY="auto"
                   _focusVisible={{
                     outline: "2px solid",
