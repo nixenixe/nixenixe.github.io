@@ -105,17 +105,12 @@ export const AddNoteDialog = ({
           type="button"
           variant="ghost"
           size="xs"
-          position="absolute"
-          bottom="7"
-          right="1"
+          title={title}
+          rounded="full"
           boxSize="6"
           minW="6"
           padding="0"
           _icon={{ boxSize: "3" }}
-          opacity="0"
-          _groupHover={{ opacity: 1 }}
-          _focusVisible={{ opacity: 1 }}
-          title={title}
         >
           <LuStickyNote aria-hidden="true" />
         </IconButton>

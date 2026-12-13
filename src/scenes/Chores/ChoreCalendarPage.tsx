@@ -691,37 +691,50 @@ export const ChoreCalendarPage = ({ tabs }: { tabs?: ReactNode } = {}) => {
                           {day.format("D MMM")}
                         </time>
                       </Text>
-                      <AddNoteDialog date={date} savedNote={note?.note} onSaved={refreshWeek} />
-                      <AddChoreDialog
-                        onAdded={refreshWeek}
-                        quickOneOffAdd={date}
-                      />
-                      <IconButton
-                        type="button"
-                        variant="ghost"
-                        size="xs"
+                      <Box
                         position="absolute"
-                        bottom="1"
-                        right="1"
-                        boxSize="6"
-                        minW="6"
-                        padding="0"
-                        _icon={{ boxSize: "3" }}
+                        bottom="0.5"
+                        right="50%"
+                        transform="translateX(50%)"
                         opacity="0"
-                        _groupHover={{ opacity: canExport ? 1 : 0.5 }}
+                        _groupHover={{ opacity: 1 }}
                         _focusVisible={{ opacity: 1 }}
-                        aria-label={`Export ${day.format("dddd, D MMM YYYY")} to Todo`}
-                        title={
-                          isPastWeek
-                            ? "Past weeks can't be exported to Todo"
-                            : "Export day to Todo"
-                        }
-                        disabled={!canExport}
-                        loading={exportingScope === date}
-                        onClick={() => exportChores(date)}
+                        backgroundColor="colorPalette.muted"
+                        padding="0"
+                        display="flex"
+                        borderRadius="full"
                       >
-                        <LuListTodo aria-hidden="true" />
-                      </IconButton>
+                        <AddNoteDialog
+                          date={date}
+                          savedNote={note?.note}
+                          onSaved={refreshWeek}
+                        />
+                        <AddChoreDialog
+                          onAdded={refreshWeek}
+                          quickOneOffAdd={date}
+                        />
+                        <IconButton
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          aria-label={`Export ${day.format("dddd, D MMM YYYY")} to Todo`}
+                          title={
+                            isPastWeek
+                              ? "Past weeks can't be exported to Todo"
+                              : "Export day to Todo"
+                          }
+                          disabled={!canExport}
+                          loading={exportingScope === date}
+                          onClick={() => exportChores(date)}
+                          rounded="full"
+                          boxSize="6"
+                          minW="6"
+                          padding="0"
+                          _icon={{ boxSize: "3" }}
+                        >
+                          <LuListTodo aria-hidden="true" />
+                        </IconButton>
+                      </Box>
                     </VStack>
                     {note && (
                       <Box

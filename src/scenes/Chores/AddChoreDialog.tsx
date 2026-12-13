@@ -335,16 +335,11 @@ export const AddChoreDialog = ({
           aria-label={chore ? `Edit ${chore.name}` : "Add chore"}
           title={chore ? "Edit chore" : "Add chore"}
           disabled={isSubmitting}
-          position={quickOneOffAdd ? "absolute" : undefined}
-          bottom={quickOneOffAdd ? "1" : undefined}
-          right={quickOneOffAdd ? "7" : undefined}
+          rounded="full"
           boxSize={quickOneOffAdd ? "6" : undefined}
           minW={quickOneOffAdd ? "6" : undefined}
           padding={quickOneOffAdd ? "0" : undefined}
           _icon={quickOneOffAdd ? { boxSize: "3" } : undefined}
-          opacity={quickOneOffAdd ? "0" : undefined}
-          _groupHover={quickOneOffAdd ? { opacity: 1 } : undefined}
-          _focusVisible={quickOneOffAdd ? { opacity: 1 } : undefined}
         >
           {chore ? (
             <LuPencil aria-hidden="true" />
