@@ -108,10 +108,7 @@ export const ProductsPage = ({
     const productIds = products
       .filter((product) => {
         if (product.stock !== 0) return false;
-        console.log("-----");
-        console.log(product.name);
         const nextOpening = getEstimatedNextOpeningDate(product.product_usage);
-        console.log(nextOpening);
         return (
           nextOpening !== null &&
           nextOpening !== "ERROR" &&
