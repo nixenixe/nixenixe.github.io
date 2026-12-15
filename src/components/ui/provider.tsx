@@ -5,11 +5,36 @@ import {
   createSystem,
   defaultConfig,
   defineConfig,
+  defineSlotRecipe,
 } from "@chakra-ui/react";
+import { dialogAnatomy } from "@chakra-ui/react/anatomy";
 import { ThemeProvider, type ThemeProviderProps } from "next-themes";
 
 const system = createSystem(defaultConfig, defineConfig({
   theme: {
+    slotRecipes: {
+      dialog: defineSlotRecipe({
+        slots: dialogAnatomy.keys(),
+        defaultVariants: { scrollBehavior: "inside" },
+        variants: {
+          scrollBehavior: {
+            inside: {
+              content: {
+                maxH: "calc(100% - 2rem)",
+                my: "4",
+                "& > form": {
+                  display: "flex",
+                  flexDirection: "column",
+                  minH: "0",
+                },
+              },
+              footer: { flexShrink: 0 },
+            },
+            outside: {},
+          },
+        },
+      }),
+    },
     tokens: {
       colors: {
         green: {

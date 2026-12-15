@@ -148,7 +148,7 @@ export const WorkoutDialog = ({ workout, disabled = false, refreshWorkouts }: Wo
               <Dialog.Header>
                 <Dialog.Title>{workout ? "Edit workout" : "Add workout"}</Dialog.Title>
               </Dialog.Header>
-              <Dialog.Body maxH="60vh" overflowY="auto">
+              <Dialog.Body>
                 <VStack gap="4" align="stretch">
                   <Field.Root invalid={!!errors.workout_date} required>
                     <Field.Label>Workout date</Field.Label>

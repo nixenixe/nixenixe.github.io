@@ -185,7 +185,7 @@ export const RecipeDialog = ({ refreshRecipes, recipe, disabled = false }: Recip
               <Dialog.Header>
                 <Dialog.Title>{recipe ? "Edit recipe" : "Add recipe"}</Dialog.Title>
               </Dialog.Header>
-              <Dialog.Body maxH="60vh" overflowY="auto">
+              <Dialog.Body>
                 <VStack gap="4" align="stretch">
                   <Field.Root invalid={!!errors.title} required>
                     <Field.Label>Title</Field.Label>

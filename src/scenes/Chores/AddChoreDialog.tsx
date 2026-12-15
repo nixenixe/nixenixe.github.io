@@ -351,7 +351,7 @@ export const AddChoreDialog = ({
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
-          <Dialog.Content>
+          <Dialog.Content asChild>
             <form
               noValidate
               onSubmit={
@@ -761,10 +761,10 @@ export const AddChoreDialog = ({
                   {chore ? "Save" : "Add chore"}
                 </Button>
               </Dialog.Footer>
+              <Dialog.CloseTrigger asChild>
+                <CloseButton type="button" size="sm" disabled={isBusy} />
+              </Dialog.CloseTrigger>
             </form>
-            <Dialog.CloseTrigger asChild>
-              <CloseButton size="sm" disabled={isBusy} />
-            </Dialog.CloseTrigger>
           </Dialog.Content>
         </Dialog.Positioner>
       </Portal>
