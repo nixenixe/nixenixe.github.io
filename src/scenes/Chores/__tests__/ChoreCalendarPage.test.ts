@@ -686,7 +686,13 @@ test("the day note dialog can edit or confirm deletion for the selected date", a
     stateIndex = 0;
     return Dialog({ date, savedNote, onSaved: () => { refreshes++; } });
   };
-  assert.ok(elements(render()).some((node) => node.type === chakra.Dialog.Title && node.props.children === "Add note"));
+  const add = render();
+  const rootChildren = Children.toArray(add.props.children).filter(isValidElement);
+  assert.ok(rootChildren.some((node) => node.type === chakra.Dialog.Trigger));
+  const overlay = elements(rootChildren.find((node) => node.type === chakra.Portal));
+  assert.ok(overlay.some((node) => node.type === chakra.Dialog.Backdrop));
+  assert.ok(overlay.some((node) => node.type === chakra.Dialog.Positioner));
+  assert.ok(overlay.some((node) => node.type === chakra.Dialog.Title && node.props.children === "Add note"));
   const deleteIcon = (nodes: ReactElement<Props>[]) => nodes.find(
     (node) => node.type === chakra.IconButton && node.props["aria-label"] === "Delete note",
   );

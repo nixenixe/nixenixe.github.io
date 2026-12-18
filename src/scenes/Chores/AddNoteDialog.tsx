@@ -7,6 +7,7 @@ import {
   HStack,
   IconButton,
   Popover,
+  Portal,
   Textarea,
 } from "@chakra-ui/react";
 import { useState } from "react";
@@ -115,115 +116,117 @@ export const AddNoteDialog = ({
           <LuStickyNote aria-hidden="true" />
         </IconButton>
       </Dialog.Trigger>
-      <Dialog.Backdrop />
-      <Dialog.Positioner>
-        <Dialog.Content>
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <Dialog.Header>
-              <Dialog.Title>{title}</Dialog.Title>
-            </Dialog.Header>
-            <Dialog.Body>
-              <Field.Root invalid={!!errors.note} required>
-                <Field.Label>
-                  For {moment(date).format("dddd D. MMM, YYYY")}
-                </Field.Label>
-                <Textarea
-                  {...register("note", {
-                    validate: (value) => !!value.trim() || "Note is required",
-                  })}
-                  placeholder="Add your note here..."
-                  style={{ width: "100%", minHeight: "100px" }}
-                />
-                <Field.ErrorText>{errors.note?.message}</Field.ErrorText>
-              </Field.Root>
-            </Dialog.Body>
-            <Dialog.Footer>
-              {isEditing && (
-                <Popover.Root
-                  open={deleteOpen}
-                  onOpenChange={({ open }) => {
-                    if (!isBusy) setDeleteOpen(open);
-                  }}
-                  positioning={{
-                    placement: "top-start",
-                    strategy: "fixed",
-                    hideWhenDetached: true,
-                  }}
-                  closeOnEscape={!isBusy}
-                  closeOnInteractOutside={!isBusy}
-                  lazyMount
-                  unmountOnExit
-                >
-                  <Popover.Trigger asChild>
-                    <IconButton
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      colorPalette="red"
-                      marginEnd="auto"
-                      aria-label="Delete note"
-                      title="Delete note"
-                      disabled={isBusy}
-                    >
-                      <LuTrash2 aria-hidden="true" />
-                    </IconButton>
-                  </Popover.Trigger>
-                  <Popover.Positioner>
-                    <Popover.Content>
-                      <Popover.Arrow />
-                      <Popover.Body>
-                        <Popover.Title fontWeight="bold">
-                          Delete note?
-                        </Popover.Title>
-                        <Popover.Description>
-                          This removes the note for this date.
-                        </Popover.Description>
-                        <HStack justifyContent="end" marginTop="4">
-                          <Popover.CloseTrigger asChild>
+      <Portal>
+        <Dialog.Backdrop />
+        <Dialog.Positioner>
+          <Dialog.Content>
+            <form onSubmit={handleSubmit(onSubmit)}>
+              <Dialog.Header>
+                <Dialog.Title>{title}</Dialog.Title>
+              </Dialog.Header>
+              <Dialog.Body>
+                <Field.Root invalid={!!errors.note} required>
+                  <Field.Label>
+                    For {moment(date).format("dddd D. MMM, YYYY")}
+                  </Field.Label>
+                  <Textarea
+                    {...register("note", {
+                      validate: (value) => !!value.trim() || "Note is required",
+                    })}
+                    placeholder="Add your note here..."
+                    style={{ width: "100%", minHeight: "100px" }}
+                  />
+                  <Field.ErrorText>{errors.note?.message}</Field.ErrorText>
+                </Field.Root>
+              </Dialog.Body>
+              <Dialog.Footer>
+                {isEditing && (
+                  <Popover.Root
+                    open={deleteOpen}
+                    onOpenChange={({ open }) => {
+                      if (!isBusy) setDeleteOpen(open);
+                    }}
+                    positioning={{
+                      placement: "top-start",
+                      strategy: "fixed",
+                      hideWhenDetached: true,
+                    }}
+                    closeOnEscape={!isBusy}
+                    closeOnInteractOutside={!isBusy}
+                    lazyMount
+                    unmountOnExit
+                  >
+                    <Popover.Trigger asChild>
+                      <IconButton
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        colorPalette="red"
+                        marginEnd="auto"
+                        aria-label="Delete note"
+                        title="Delete note"
+                        disabled={isBusy}
+                      >
+                        <LuTrash2 aria-hidden="true" />
+                      </IconButton>
+                    </Popover.Trigger>
+                    <Popover.Positioner>
+                      <Popover.Content>
+                        <Popover.Arrow />
+                        <Popover.Body>
+                          <Popover.Title fontWeight="bold">
+                            Delete note?
+                          </Popover.Title>
+                          <Popover.Description>
+                            This removes the note for this date.
+                          </Popover.Description>
+                          <HStack justifyContent="end" marginTop="4">
+                            <Popover.CloseTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                              >
+                                Cancel
+                              </Button>
+                            </Popover.CloseTrigger>
                             <Button
                               type="button"
-                              variant="outline"
+                              colorPalette="red"
                               size="sm"
+                              loading={isDeleting}
                               disabled={isBusy}
+                              onClick={onDelete}
                             >
-                              Cancel
+                              Delete
                             </Button>
-                          </Popover.CloseTrigger>
-                          <Button
-                            type="button"
-                            colorPalette="red"
-                            size="sm"
-                            loading={isDeleting}
-                            disabled={isBusy}
-                            onClick={onDelete}
-                          >
-                            Delete
-                          </Button>
-                        </HStack>
-                      </Popover.Body>
-                    </Popover.Content>
-                  </Popover.Positioner>
-                </Popover.Root>
-              )}
-              <Dialog.ActionTrigger asChild>
-                <Button type="button" variant="outline" disabled={isBusy}>
-                  Cancel
+                          </HStack>
+                        </Popover.Body>
+                      </Popover.Content>
+                    </Popover.Positioner>
+                  </Popover.Root>
+                )}
+                <Dialog.ActionTrigger asChild>
+                  <Button type="button" variant="outline" disabled={isBusy}>
+                    Cancel
+                  </Button>
+                </Dialog.ActionTrigger>
+                <Button
+                  type="submit"
+                  loading={isBusy}
+                  disabled={isBusy || deleteOpen}
+                >
+                  {isEditing ? "Save changes" : "Add note"}
                 </Button>
-              </Dialog.ActionTrigger>
-              <Button
-                type="submit"
-                loading={isBusy}
-                disabled={isBusy || deleteOpen}
-              >
-                {isEditing ? "Save changes" : "Add note"}
-              </Button>
-            </Dialog.Footer>
-          </form>
-          <Dialog.CloseTrigger asChild>
-            <CloseButton size="sm" disabled={isBusy} />
-          </Dialog.CloseTrigger>
-        </Dialog.Content>
-      </Dialog.Positioner>
+              </Dialog.Footer>
+            </form>
+            <Dialog.CloseTrigger asChild>
+              <CloseButton size="sm" disabled={isBusy} />
+            </Dialog.CloseTrigger>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
     </Dialog.Root>
   );
 };
